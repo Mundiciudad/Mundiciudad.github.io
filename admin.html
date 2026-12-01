@@ -102,6 +102,16 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
     </section>
 
     <section>
+      <h2>Solares vendidos</h2>
+      <p class="help">"Liberar" deja el solar en venta y el ayuntamiento devuelve al dueño lo que pagó (sale de la caja). "Expropiar" lo deja en venta sin devolverle nada.</p>
+      <p id="msg3" hidden></p>
+      <div class="table"><table>
+        <thead><tr><th>Solar</th><th>Ubicación</th><th>Dueño</th><th>Precio</th><th>Comprado</th><th></th></tr></thead>
+        <tbody id="tSol"></tbody>
+      </table></div>
+    </section>
+
+    <section>
       <h2>Vecinos</h2>
       <p class="help">Si alguien olvida su contraseña y te escribe por Instagram, pulsa "Nueva contraseña" y mándasela por mensaje directo. Comprueba antes que te escribe desde su propia cuenta.</p>
       <p id="msg2" hidden></p>
@@ -142,7 +152,7 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
   async function cargar() {
     const [v, p, c] = await Promise.all([
       db.from('vecinos').select('*').order('creado', { ascending: true }),
-      db.from('parcelas').select('id, dueno'),
+      db.from('parcelas').select('id, dueno, precio, ubicacion, comprada').order('id'),
       db.from('ciudad').select('caja').eq('id', 1).single()
     ]);
     vecinos = v.data || []; parcelas = p.data || [];
@@ -152,6 +162,13 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
     $('sCaja').textContent = c.data ? fmt(c.data.caja) : '–';
     $('cPend').textContent = pend.length; $('cPend').classList.toggle('zero', pend.length === 0);
     pintarPendientes();
+    const vendidas = parcelas.filter(x => x.dueno);
+    $('tSol').innerHTML = vendidas.length ? vendidas.map(x => {
+      const v = vecinos.find(y => y.id === x.dueno);
+      return '<tr><td>Nº ' + x.id + '</td><td>' + esc(x.ubicacion) + '</td><td>' + (v ? '@' + esc(v.instagram) : '–') + '</td><td>' + fmt(x.precio) + '</td><td>' + (x.comprada ? fecha(x.comprada) : '–') + '</td>' +
+        '<td class="actions"><button type="button" class="danger" data-lib="0" data-id="' + x.id + '">Expropiar</button>' +
+        '<button type="button" data-lib="1" data-id="' + x.id + '">Liberar y devolver</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">No hay solares vendidos.</td></tr>';
     $('tVec').innerHTML = ver.length ? ver.map(x => {
       const sol = parcelas.filter(p => p.dueno === x.id).map(p => 'Nº ' + p.id).join(', ') || '–';
       return '<tr><td><a href="https://instagram.com/' + encodeURIComponent(x.instagram) + '" target="_blank" rel="noopener">@' + esc(x.instagram) + '</a></td><td>' + fmt(x.dinero) + '</td><td>' + sol + '</td><td>' + fecha(x.creado) + '</td>' +
@@ -193,6 +210,17 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
     }
     b.disabled = false; b.dataset.sure = ''; b.textContent = 'Nueva contraseña';
   }
+  $('tSol').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-lib]'); if (!b) return;
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro?'; return; }
+    b.disabled = true;
+    const id = Number(b.dataset.id), devolver = b.dataset.lib === '1';
+    const { error } = await db.rpc('liberar_parcela', { p_id: id, p_devolver: devolver });
+    const m = $('msg3'); m.hidden = false;
+    m.className = error ? 'err' : 'okmsg';
+    m.textContent = error ? error.message : 'Solar Nº ' + id + ' liberado' + (devolver ? ' y dinero devuelto.' : ' sin devolución.');
+    await cargar();
+  });
   $('tVec').addEventListener('click', e => { const b = e.target.closest('button[data-act="clave"]'); if (b) nuevaClave(b, 'msg2'); });
 
   $('tPend').addEventListener('click', async e => {
