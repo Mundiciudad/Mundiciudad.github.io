@@ -101,6 +101,8 @@ button:disabled { opacity: .6; cursor: default; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; font-variant-numeric: tabular-nums; }
 .sheet .note2 { font-size: 13px; color: var(--muted); }
+.sheet .warn { font-size: 13px; padding: 9px 11px; border-radius: 9px; background: rgba(226,176,74,.12); border: 1px solid rgba(226,176,74,.35); color: #f3d79a; }
+.sheet input::placeholder { color: #6f7883; }
 
 @media (max-width: 560px) {
   h1 { font-size: 21px; }
@@ -786,11 +788,14 @@ button:disabled { opacity: .6; cursor: default; }
       const reg = mode === 'register', fin = mode === 'finish';
       modalTitle.textContent = reg ? 'Hazte vecino' : fin ? 'Completa tu registro' : 'Entrar';
       modalBody.innerHTML =
-        (reg ? '<p>Solo te pedimos tu @ de Instagram y una contraseña. No guardamos email ni ningún otro dato.</p>' : '') +
+        (reg ? '<p>Solo te pedimos tu @ de Instagram y una contraseña nueva que te inventes para Mundiciudad. No guardamos email ni ningún otro dato.</p>' : '') +
         (fin ? '<p>Solo falta tu usuario de Instagram para darte tu código de verificación.</p>' : '') +
         '<form id="authForm" novalidate>' +
         '<label for="fIg">Tu usuario de Instagram<input id="fIg" placeholder="@tuusuario" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>' +
-        (fin ? '' : '<label for="fPass">Contraseña' + (reg ? ' (mínimo 8 caracteres)' : '') + '<input id="fPass" type="password" minlength="8" autocomplete="' + (reg ? 'new-password' : 'current-password') + '" required></label>') +
+        (fin ? '' : reg
+          ? '<label for="fPass">Escribe una contraseña nueva para Mundiciudad<input id="fPass" type="password" minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required></label>' +
+            '<p class="warn">⚠️ <b>No pongas tu contraseña de Instagram.</b> Inventa una distinta, solo para esta web. Nunca te pediremos la de Instagram.</p>'
+          : '<label for="fPass">Tu contraseña de Mundiciudad<input id="fPass" type="password" autocomplete="current-password" placeholder="La que creaste aquí, no la de Instagram" required></label>') +
         '<p class="err" id="fErr" hidden></p>' +
         '<button type="submit" class="primary">' + (reg ? 'Crear cuenta' : fin ? 'Obtener mi código' : 'Entrar') + '</button></form>' +
         (reg ? '<p>¿Ya tienes cuenta? <button type="button" class="link" data-mode="login">Entrar</button></p>' : '') +
