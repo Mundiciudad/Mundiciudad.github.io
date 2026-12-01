@@ -105,20 +105,20 @@ form.row-form label { width: 230px; }
     </section>
 
     <section>
-      <h2 id="semTitle">Semana</h2>
-      <p class="help">Al pagar la semana: cada trabajador cobra su sueldo (sale de la caja del ayuntamiento), se le descuenta el impuesto, y cada dueño paga el IBI de sus solares. Lo cobrado vuelve a la caja. No se crea dinero nuevo.</p>
+      <h2 id="semTitle">Reel</h2>
+      <p class="help">Cada vez que subas un reel, pulsa "Pagar reel": cada trabajador cobra su sueldo (sale de la caja del ayuntamiento), se le descuenta el impuesto, y cada dueño paga el IBI de sus solares. Lo cobrado vuelve a la caja. No se crea dinero nuevo.</p>
       <div class="stats" style="margin-bottom:14px">
         <div class="stat"><b id="sTrab">–</b><span>trabajadores</span></div>
-        <div class="stat"><b id="sCoste">–</b><span>coste neto de esta semana</span></div>
-        <div class="stat"><b id="sSemanas">–</b><span>semanas que aguanta la caja</span></div>
+        <div class="stat"><b id="sCoste">–</b><span>coste neto de este reel</span></div>
+        <div class="stat"><b id="sSemanas">–</b><span>reels que aguanta la caja</span></div>
       </div>
       <form id="taxForm" class="row-form">
         <label for="tImp">Impuesto sobre el sueldo (%)<input id="tImp" type="number" min="0" max="90" step="0.5"></label>
-        <label for="tIbi">IBI semanal (% del precio del solar)<input id="tIbi" type="number" min="0" max="20" step="0.1"></label>
+        <label for="tIbi">IBI por reel (% del precio del solar)<input id="tIbi" type="number" min="0" max="20" step="0.1"></label>
         <button type="submit">Guardar impuestos</button>
       </form>
       <div style="margin-top:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap">
-        <button type="button" class="ok" id="payWeek">Pagar semana</button>
+        <button type="button" class="ok" id="payWeek">Pagar reel</button>
         <span id="msgWeek" class="muted"></span>
       </div>
     </section>
@@ -202,7 +202,7 @@ form.row-form label { width: 230px; }
         <form id="fJob" class="box">
           <h3>Puesto de trabajo</h3>
           <label for="eJob">Puesto<select id="eJob"></select></label>
-          <label for="eSueldo">Sueldo semanal<input id="eSueldo" type="number" min="0" step="50"></label>
+          <label for="eSueldo">Sueldo por reel<input id="eSueldo" type="number" min="0" step="50"></label>
           <label for="ePlazas">Plazas<input id="ePlazas" type="number" min="1" step="1"></label>
           <button type="submit" class="ok">Guardar puesto</button>
           <p class="note" id="mJob"></p>
@@ -253,8 +253,8 @@ form.row-form label { width: 230px; }
     if (!ciudad) return;
     const trab = vecinos.filter(x => x.estado === 'verificado' && x.empleo);
     const neto = trab.reduce((s, x) => { const e = puesto(x.empleo); return s + (e ? e.sueldo - Math.round(e.sueldo * ciudad.impuesto_pct) : 0); }, 0);
-    $('semTitle').textContent = 'Semana ' + ciudad.semana;
-    $('payWeek').textContent = 'Pagar semana ' + ciudad.semana;
+    $('semTitle').textContent = 'Reel ' + ciudad.semana;
+    $('payWeek').textContent = 'Pagar reel ' + ciudad.semana;
     $('sTrab').textContent = trab.length;
     $('sCoste').textContent = fmt(neto);
     $('sSemanas').textContent = neto > 0 ? Math.floor(ciudad.caja / neto) : '∞';
@@ -508,7 +508,7 @@ form.row-form label { width: 230px; }
     b.disabled = true;
     const { error } = await db.rpc(fn, { p_instagram: ig });
     const m = $('msgJobs'); m.hidden = false; m.className = error ? 'err' : 'okmsg';
-    m.textContent = error ? error.message : (fn === 'aceptar_empleo' ? '@' + ig + ' contratado. Cobrará a partir de la próxima semana.' : 'Solicitud de @' + ig + ' rechazada.');
+    m.textContent = error ? error.message : (fn === 'aceptar_empleo' ? '@' + ig + ' contratado. Cobrará a partir del próximo reel.' : 'Solicitud de @' + ig + ' rechazada.');
     await cargar();
   });
 
@@ -526,7 +526,7 @@ form.row-form label { width: 230px; }
     b.disabled = true; b.dataset.sure = '';
     const { data, error } = await db.rpc('pagar_semana');
     $('msgWeek').textContent = error ? error.message :
-      'Semana ' + data.semana + ' pagada: ' + data.trabajadores + ' sueldos (' + fmt(data.sueldos) + '), impuestos ' + fmt(data.impuestos) +
+      'Reel ' + data.semana + ' pagado: ' + data.trabajadores + ' sueldos (' + fmt(data.sueldos) + '), impuestos ' + fmt(data.impuestos) +
       ', IBI ' + fmt(data.ibi) + '. Caja: ' + fmt(data.caja) + '.';
     b.disabled = false;
     await cargar();

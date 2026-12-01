@@ -1141,7 +1141,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
         if (a.trabajo && a.trabajo.id === e.id) act = '<span class="mine">Tu trabajo</span>';
         else if (a.peticion && a.peticion.id === e.id) act = '<span class="mine">Pedido</span>';
         else if (db && ok && !a.trabajo && !a.peticion && libres > 0) act = '<button type="button" data-act="job" data-job="' + e.id + '">Pedir</button>';
-        return '<li><span><b>' + esc(e.puesto) + '</b><br>' + fmtNum(e.sueldo) + ' a la semana · ' +
+        return '<li><span><b>' + esc(e.puesto) + '</b><br>' + fmtNum(e.sueldo) + ' por reel · ' +
           (libres > 0 ? libres + (libres > 1 ? ' plazas libres' : ' plaza libre') : 'completo') + '</span>' + act + '</li>';
       }).join('') + '</ul>';
       if (!db) { /* nada */ }
@@ -1256,7 +1256,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
   const modal = document.getElementById('modal'), modalBody = document.getElementById('modalBody'), modalTitle = document.getElementById('modalTitle');
 
   async function cargarMapa() {
-    if (!db) return;
+    if (!db || window.__freeze) return;
     const [m, e] = await Promise.all([db.rpc('estado_mapa'), db.rpc('empleos_lista')]);
     if (!e.error && e.data) empleos = e.data;
     if (m.error || !m.data) return;
@@ -1276,7 +1276,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     if (error) await db.auth.signOut({ scope: 'local' });
   }
   async function cargarCuenta() {
-    if (!db) return;
+    if (!db || window.__freeze) return;
     if (!sesionComprobada) { sesionComprobada = true; await comprobarSesion(); }
     const { data } = await db.rpc('yo');
     account = data || { logged: false, admin: false, vecino: null, solares: [], max_solares: 1 };
@@ -1422,7 +1422,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
         '<dl class="kv"><dt>Vecino</dt><dd>@' + esc(v.instagram) + '</dd><dt>Dinero</dt><dd>' + fmtNum(v.dinero) + '</dd>' +
         '<dt>Solares</dt><dd>' + (a.solares.length ? a.solares.map(n => 'Nº ' + n).join(', ') : 'Ninguno todavía') + '</dd>' +
         '<dt>Trabajo</dt><dd>' + (a.trabajo ? esc(a.trabajo.puesto) + ' (' + esc(a.trabajo.edificio) + ')<br><span class="sub">' + fmtNum(a.trabajo.sueldo) +
-          ' a la semana, menos un ' + Math.round((a.impuesto_pct || 0) * 1000) / 10 + '% de impuesto</span>' :
+          ' con cada reel nuevo, menos un ' + Math.round((a.impuesto_pct || 0) * 1000) / 10 + '% de impuesto</span>' :
           a.peticion ? 'Has pedido ' + esc(a.peticion.puesto) + ' (' + esc(a.peticion.edificio) + ')<br><span class="sub">Pendiente de que el ayuntamiento acepte</span>' : 'Sin trabajo') + '</dd></dl>' +
         (a.solares.length ? '<p>Toca tu solar para construir en él.</p>' : '<p>Toca un solar con el cartel rojo para comprarlo.</p>') +
         (!a.trabajo && !a.peticion ? '<p>Toca un edificio público (hospital, panadería, supermercado o centro comercial) para pedir trabajo.</p>' : '') +
@@ -1476,8 +1476,8 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
   let t = 0, orbitA = 0.6;
   const look = new THREE.Vector3();
   setHour(hour);
-  function frame() {
-    const dt = Math.min(clock.getDelta(), 0.05); t += dt;
+  function step(dt) {
+    t += dt;
     if (cycling) { hour = (hour + dt * 24 / DAY_SECONDS) % 24; hourInput.value = hour.toFixed(2); setHour(hour); }
 
     if (camMode === 'orbita') {
@@ -1494,7 +1494,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
       const bob = Math.sin(t * 7) * 0.035;
       camera.position.set(6.6, 1.7 + bob, z);
       look.set(14 + Math.sin(t * 0.25) * 6, 1.2, z + 10); camera.lookAt(look);
-    } else controls.update();
+    } else if (camMode !== 'director') controls.update();
 
     swayTrees(t, 1);
     for (const p of plots) { const b = p.userData.building; if (b && b.userData.anim) b.userData.anim(t); }
@@ -1509,9 +1509,19 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
 
     renderer.render(scene, camera);
     placeTip();
-    requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  function frame() { step(Math.min(clock.getDelta(), 0.05)); requestAnimationFrame(frame); }
+
+  // Modo rodaje: permite grabar vídeos controlando cámara y tiempo. Sin efecto en el uso normal.
+  window.__mundi = {
+    THREE, scene, camera, plots, setHour, step, select, setSign, rebuildPlot, refreshTrees, renderTip, renderAcct,
+    renderModal, openModal, closeModal, toggleUI, ui, tip, modal,
+    setCamMode: m => { camMode = m; controls.enabled = m === 'libre'; },
+    setCycling: v => { cycling = v; },
+    setAccount: a => { account = a; renderAcct(); },
+    getAccount: () => account
+  };
+  if (!window.__manual) requestAnimationFrame(frame);
 })();
 </script>
 
