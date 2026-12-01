@@ -51,6 +51,8 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 .search { max-width: 280px; margin-bottom: 10px; }
 .empty { color: var(--muted); padding: 10px 0; }
 .help { margin: 0 0 12px; color: var(--muted); max-width: 70ch; }
+form.row-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; max-width: none; }
+form.row-form label { width: 230px; }
 </style>
 </head>
 <body>
@@ -91,6 +93,34 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
     </section>
 
     <section>
+      <h2 id="semTitle">Semana</h2>
+      <p class="help">Al pagar la semana: cada trabajador cobra su sueldo (sale de la caja del ayuntamiento), se le descuenta el impuesto, y cada dueño paga el IBI de sus solares. Lo cobrado vuelve a la caja. No se crea dinero nuevo.</p>
+      <div class="stats" style="margin-bottom:14px">
+        <div class="stat"><b id="sTrab">–</b><span>trabajadores</span></div>
+        <div class="stat"><b id="sCoste">–</b><span>coste neto de esta semana</span></div>
+        <div class="stat"><b id="sSemanas">–</b><span>semanas que aguanta la caja</span></div>
+      </div>
+      <form id="taxForm" class="row-form">
+        <label for="tImp">Impuesto sobre el sueldo (%)<input id="tImp" type="number" min="0" max="90" step="0.5"></label>
+        <label for="tIbi">IBI semanal (% del precio del solar)<input id="tIbi" type="number" min="0" max="20" step="0.1"></label>
+        <button type="submit">Guardar impuestos</button>
+      </form>
+      <div style="margin-top:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+        <button type="button" class="ok" id="payWeek">Pagar semana</button>
+        <span id="msgWeek" class="muted"></span>
+      </div>
+    </section>
+
+    <section>
+      <h2>Solicitudes de trabajo <span class="count" id="cJobs">0</span></h2>
+      <p id="msgJobs" hidden></p>
+      <div class="table"><table>
+        <thead><tr><th>Instagram</th><th>Puesto</th><th>Edificio</th><th>Sueldo</th><th>Plazas</th><th></th></tr></thead>
+        <tbody id="tJobs"></tbody>
+      </table></div>
+    </section>
+
+    <section>
       <h2>Pendientes de verificar <span class="count" id="cPend">0</span></h2>
       <p class="help">Busca el código que te han mandado por Instagram. Verifica solo si el mensaje o comentario viene de la misma cuenta que aparece aquí. Al verificar recibe el dinero inicial. Rechazar borra la solicitud y su cuenta, y deja el @ libre para su dueño real.</p>
       <input class="search" id="q" placeholder="Buscar código o @usuario" autocomplete="off">
@@ -116,7 +146,7 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
       <p class="help">Si alguien olvida su contraseña y te escribe por Instagram, pulsa "Nueva contraseña" y mándasela por mensaje directo. Comprueba antes que te escribe desde su propia cuenta.</p>
       <p id="msg2" hidden></p>
       <div class="table"><table>
-        <thead><tr><th>Instagram</th><th>Dinero</th><th>Solares</th><th>Alta</th><th></th></tr></thead>
+        <thead><tr><th>Instagram</th><th>Dinero</th><th>Solares</th><th>Trabajo</th><th>Alta</th><th></th></tr></thead>
         <tbody id="tVec"></tbody>
       </table></div>
     </section>
@@ -136,7 +166,35 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 
   if (!SUPABASE_URL || !SUPABASE_KEY || !window.supabase) { show('noConfig', true); return; }
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  let vecinos = [], parcelas = [];
+  let vecinos = [], parcelas = [], edificios = [], empleos = [], ciudad = null;
+  const puesto = id => empleos.find(e => e.id === id);
+  const edificioDe = e => { const p = e && edificios.find(x => x.id === e.parcela); return p ? p.edificio : ''; };
+  const ocupadas = id => vecinos.filter(x => x.empleo === id).length;
+
+  function pintarSemana() {
+    if (!ciudad) return;
+    const trab = vecinos.filter(x => x.estado === 'verificado' && x.empleo);
+    const neto = trab.reduce((s, x) => { const e = puesto(x.empleo); return s + (e ? e.sueldo - Math.round(e.sueldo * ciudad.impuesto_pct) : 0); }, 0);
+    $('semTitle').textContent = 'Semana ' + ciudad.semana;
+    $('payWeek').textContent = 'Pagar semana ' + ciudad.semana;
+    $('sTrab').textContent = trab.length;
+    $('sCoste').textContent = fmt(neto);
+    $('sSemanas').textContent = neto > 0 ? Math.floor(ciudad.caja / neto) : '∞';
+    if (document.activeElement !== $('tImp')) $('tImp').value = Math.round(ciudad.impuesto_pct * 1000) / 10;
+    if (document.activeElement !== $('tIbi')) $('tIbi').value = Math.round(ciudad.ibi_pct * 1000) / 10;
+  }
+  function pintarSolicitudes() {
+    const sol = vecinos.filter(x => x.solicitud);
+    $('cJobs').textContent = sol.length; $('cJobs').classList.toggle('zero', sol.length === 0);
+    $('tJobs').innerHTML = sol.length ? sol.map(x => {
+      const e = puesto(x.solicitud);
+      return '<tr><td><a href="https://instagram.com/' + encodeURIComponent(x.instagram) + '" target="_blank" rel="noopener">@' + esc(x.instagram) + '</a></td>' +
+        '<td>' + esc(e ? e.puesto : '?') + '</td><td>' + esc(edificioDe(e)) + '</td><td>' + (e ? fmt(e.sueldo) : '') + '</td>' +
+        '<td>' + (e ? ocupadas(e.id) + ' / ' + e.plazas : '') + '</td>' +
+        '<td class="actions"><button type="button" class="danger" data-job="rechazar_empleo" data-ig="' + esc(x.instagram) + '">Rechazar</button>' +
+        '<button type="button" class="ok" data-job="aceptar_empleo" data-ig="' + esc(x.instagram) + '">Aceptar</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">No hay solicitudes de trabajo.</td></tr>';
+  }
 
   async function arrancar() {
     const { data: { session } } = await db.auth.getSession();
@@ -150,12 +208,15 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
   }
 
   async function cargar() {
-    const [v, p, c] = await Promise.all([
+    const [v, p, c, e] = await Promise.all([
       db.from('vecinos').select('*').order('creado', { ascending: true }),
-      db.from('parcelas').select('id, dueno, precio, ubicacion, comprada').order('id'),
-      db.from('ciudad').select('caja').eq('id', 1).single()
+      db.from('parcelas').select('id, dueno, precio, ubicacion, comprada, tipo, edificio').order('id'),
+      db.from('ciudad').select('caja, semana, impuesto_pct, ibi_pct').eq('id', 1).single(),
+      db.from('empleos').select('id, parcela, puesto, sueldo, plazas').order('parcela')
     ]);
-    vecinos = v.data || []; parcelas = p.data || [];
+    vecinos = v.data || []; parcelas = (p.data || []).filter(x => x.tipo !== 'publico'); empleos = e.data || []; ciudad = c.data;
+    edificios = (p.data || []).filter(x => x.tipo === 'publico');
+    pintarSemana(); pintarSolicitudes();
     const pend = vecinos.filter(x => x.estado === 'pendiente'), ver = vecinos.filter(x => x.estado === 'verificado');
     $('sPob').textContent = ver.length; $('sPend').textContent = pend.length;
     $('sVend').textContent = parcelas.filter(x => x.dueno).length + ' / ' + parcelas.length;
@@ -171,9 +232,12 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
     }).join('') : '<tr><td colspan="6" class="empty">No hay solares vendidos.</td></tr>';
     $('tVec').innerHTML = ver.length ? ver.map(x => {
       const sol = parcelas.filter(p => p.dueno === x.id).map(p => 'Nº ' + p.id).join(', ') || '–';
-      return '<tr><td><a href="https://instagram.com/' + encodeURIComponent(x.instagram) + '" target="_blank" rel="noopener">@' + esc(x.instagram) + '</a></td><td>' + fmt(x.dinero) + '</td><td>' + sol + '</td><td>' + fecha(x.creado) + '</td>' +
-        '<td class="actions"><button type="button" data-act="clave" data-ig="' + esc(x.instagram) + '">Nueva contraseña</button></td></tr>';
-    }).join('') : '<tr><td colspan="5" class="empty">Todavía no hay vecinos verificados.</td></tr>';
+      const e = x.empleo ? puesto(x.empleo) : null;
+      return '<tr><td><a href="https://instagram.com/' + encodeURIComponent(x.instagram) + '" target="_blank" rel="noopener">@' + esc(x.instagram) + '</a></td><td>' + fmt(x.dinero) + '</td><td>' + sol + '</td>' +
+        '<td>' + (e ? esc(e.puesto) + ' · ' + esc(edificioDe(e)) : '–') + '</td><td>' + fecha(x.creado) + '</td>' +
+        '<td class="actions">' + (e ? '<button type="button" class="danger" data-act="despedir" data-ig="' + esc(x.instagram) + '">Despedir</button>' : '') +
+        '<button type="button" data-act="clave" data-ig="' + esc(x.instagram) + '">Nueva contraseña</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">Todavía no hay vecinos verificados.</td></tr>';
   }
 
   function pintarPendientes() {
@@ -221,7 +285,49 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
     m.textContent = error ? error.message : 'Solar Nº ' + id + ' liberado' + (devolver ? ' y dinero devuelto.' : ' sin devolución.');
     await cargar();
   });
-  $('tVec').addEventListener('click', e => { const b = e.target.closest('button[data-act="clave"]'); if (b) nuevaClave(b, 'msg2'); });
+  $('tVec').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.act === 'clave') { nuevaClave(b, 'msg2'); return; }
+    if (b.dataset.act === 'despedir') {
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro?'; return; }
+      b.disabled = true;
+      const { error } = await db.rpc('despedir', { p_instagram: b.dataset.ig });
+      const m = $('msg2'); m.hidden = false; m.className = error ? 'err' : 'okmsg';
+      m.textContent = error ? error.message : '@' + b.dataset.ig + ' ya no tiene trabajo.';
+      await cargar();
+    }
+  });
+
+  $('tJobs').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-job]'); if (!b) return;
+    const fn = b.dataset.job, ig = b.dataset.ig;
+    if (fn === 'rechazar_empleo' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro?'; return; }
+    b.disabled = true;
+    const { error } = await db.rpc(fn, { p_instagram: ig });
+    const m = $('msgJobs'); m.hidden = false; m.className = error ? 'err' : 'okmsg';
+    m.textContent = error ? error.message : (fn === 'aceptar_empleo' ? '@' + ig + ' contratado. Cobrará a partir de la próxima semana.' : 'Solicitud de @' + ig + ' rechazada.');
+    await cargar();
+  });
+
+  $('taxForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const imp = parseFloat($('tImp').value) / 100, ibi = parseFloat($('tIbi').value) / 100;
+    const { error } = await db.rpc('ajustar_impuestos', { p_impuesto: imp, p_ibi: ibi });
+    $('msgWeek').textContent = error ? error.message : 'Impuestos guardados.';
+    await cargar();
+  });
+
+  $('payWeek').addEventListener('click', async () => {
+    const b = $('payWeek');
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro? Pulsa otra vez para pagar'; return; }
+    b.disabled = true; b.dataset.sure = '';
+    const { data, error } = await db.rpc('pagar_semana');
+    $('msgWeek').textContent = error ? error.message :
+      'Semana ' + data.semana + ' pagada: ' + data.trabajadores + ' sueldos (' + fmt(data.sueldos) + '), impuestos ' + fmt(data.impuestos) +
+      ', IBI ' + fmt(data.ibi) + '. Caja: ' + fmt(data.caja) + '.';
+    b.disabled = false;
+    await cargar();
+  });
 
   $('tPend').addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
