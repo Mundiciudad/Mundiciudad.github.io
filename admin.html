@@ -51,6 +51,15 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 .search { max-width: 280px; margin-bottom: 10px; }
 .empty { color: var(--muted); padding: 10px 0; }
 .help { margin: 0 0 12px; color: var(--muted); max-width: 70ch; }
+.editor { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.editor .box { display: grid; gap: 10px; align-content: start; max-width: none; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #0f141a; min-width: 0; }
+.editor .box form { display: grid; gap: 10px; max-width: none; }
+.editor h3 { margin: 0; font: 700 15px var(--display); }
+.editor .note { margin: 0; font-size: 13px; color: var(--muted); min-height: 1em; }
+.editor .note.bad { color: #ff9c8a; } .editor .note.good { color: #8fe0a8; }
+select { font: 16px var(--body); color: var(--ink); background: #0f141a; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; width: 100%; }
+label.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink); }
+label.check input { width: auto; margin-top: 2px; }
 form.row-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; max-width: none; }
 form.row-form label { width: 230px; }
 </style>
@@ -133,10 +142,10 @@ form.row-form label { width: 230px; }
 
     <section>
       <h2>Solares vendidos</h2>
-      <p class="help">"Liberar" deja el solar en venta y el ayuntamiento devuelve al dueño lo que pagó (sale de la caja). "Expropiar" lo deja en venta sin devolverle nada.</p>
+      <p class="help">"Liberar" deja el solar en venta y el ayuntamiento devuelve al dueño lo que pagó (sale de la caja). "Expropiar" lo deja en venta sin devolverle nada. "Derribar" baja un nivel lo construido (edificio → chalet → casa → chabola → solar), devolviendo lo que costó ese nivel o sin devolverlo.</p>
       <p id="msg3" hidden></p>
       <div class="table"><table>
-        <thead><tr><th>Solar</th><th>Ubicación</th><th>Dueño</th><th>Precio</th><th>Comprado</th><th></th></tr></thead>
+        <thead><tr><th>Solar</th><th>Ubicación</th><th>Dueño</th><th>Precio</th><th>Construido</th><th>Comprado</th><th></th></tr></thead>
         <tbody id="tSol"></tbody>
       </table></div>
     </section>
@@ -149,6 +158,59 @@ form.row-form label { width: 230px; }
         <thead><tr><th>Instagram</th><th>Dinero</th><th>Solares</th><th>Trabajo</th><th>Alta</th><th></th></tr></thead>
         <tbody id="tVec"></tbody>
       </table></div>
+    </section>
+
+    <section>
+      <h2>Editar</h2>
+      <p class="help">Cambia lo que quieras a mano. Todo queda apuntado en los movimientos. El dinero que das o quitas a un vecino sale de la caja del ayuntamiento o vuelve a ella.</p>
+      <div class="editor">
+        <form id="fSolar" class="box">
+          <h3>Solar</h3>
+          <label for="eSolar">Solar<select id="eSolar"></select></label>
+          <label for="ePrecio">Precio<input id="ePrecio" type="number" min="1" step="100"></label>
+          <label for="eDueno">Dueño (@usuario; vacío = sin dueño)<input id="eDueno" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+          <label for="eNivel">Construido<select id="eNivel">
+            <option value="solar">Solar vacío</option><option value="chabola">Chabola</option><option value="casa">Casa</option>
+            <option value="chalet">Chalet</option><option value="edificio">Edificio</option></select></label>
+          <label class="check" for="eDevolver"><input id="eDevolver" type="checkbox" checked> Al quitar dueño o bajar lo construido, devolverle el dinero</label>
+          <button type="submit" class="ok">Guardar solar</button>
+          <p class="note" id="mSolar"></p>
+        </form>
+
+        <form id="fDinero" class="box">
+          <h3>Dinero de un vecino</h3>
+          <label for="eVec">Vecino<select id="eVec"></select></label>
+          <label for="eImporte">Cantidad (positiva para dar, negativa para quitar)<input id="eImporte" type="number" step="100" placeholder="Ej.: 500 o -500"></label>
+          <label for="eConcepto">Motivo<input id="eConcepto" placeholder="Ej.: premio del concurso, multa…"></label>
+          <button type="submit" class="ok">Aplicar</button>
+          <p class="note" id="mDinero"></p>
+        </form>
+
+        <form id="fJob" class="box">
+          <h3>Puesto de trabajo</h3>
+          <label for="eJob">Puesto<select id="eJob"></select></label>
+          <label for="eSueldo">Sueldo semanal<input id="eSueldo" type="number" min="0" step="50"></label>
+          <label for="ePlazas">Plazas<input id="ePlazas" type="number" min="1" step="1"></label>
+          <button type="submit" class="ok">Guardar puesto</button>
+          <p class="note" id="mJob"></p>
+        </form>
+
+        <div class="box">
+          <h3>Caja y reglas</h3>
+          <form id="fCaja">
+            <label for="eCaja">Meter (+) o sacar (−) dinero de la caja<input id="eCaja" type="number" step="1000" placeholder="Ej.: 20000"></label>
+            <label for="eCajaMotivo">Motivo<input id="eCajaMotivo" placeholder="Ej.: subvención estatal"></label>
+            <p class="note">Ojo: meter dinero que no sale de nadie crea inflación.</p>
+            <button type="submit">Aplicar a la caja</button>
+          </form>
+          <form id="fReglas" style="margin-top:12px">
+            <label for="eIni">Dinero inicial de cada vecino nuevo<input id="eIni" type="number" min="0" step="500"></label>
+            <label for="eMax">Máximo de solares por vecino<input id="eMax" type="number" min="1" step="1"></label>
+            <button type="submit">Guardar reglas</button>
+          </form>
+          <p class="note" id="mCaja"></p>
+        </div>
+      </div>
     </section>
   </div>
 </div>
@@ -170,6 +232,9 @@ form.row-form label { width: 230px; }
   const puesto = id => empleos.find(e => e.id === id);
   const edificioDe = e => { const p = e && edificios.find(x => x.id === e.parcela); return p ? p.edificio : ''; };
   const ocupadas = id => vecinos.filter(x => x.empleo === id).length;
+  const NIVELES = { solar: 'Solar vacío', chabola: 'Chabola', casa: 'Casa', chalet: 'Chalet', edificio: 'Edificio' };
+  const VALOR = { solar: 0, chabola: 1000, casa: 4000, chalet: 11000, edificio: 26000 };   // lo invertido en total
+  const COSTE = { solar: 0, chabola: 1000, casa: 3000, chalet: 7000, edificio: 15000 };   // lo que costó ese nivel
 
   function pintarSemana() {
     if (!ciudad) return;
@@ -183,6 +248,85 @@ form.row-form label { width: 230px; }
     if (document.activeElement !== $('tImp')) $('tImp').value = Math.round(ciudad.impuesto_pct * 1000) / 10;
     if (document.activeElement !== $('tIbi')) $('tIbi').value = Math.round(ciudad.ibi_pct * 1000) / 10;
   }
+  // ---------- Editar ----------
+  const igDe = id => { const v = vecinos.find(x => x.id === id); return v ? v.instagram : ''; };
+  function fillSelect(sel, items) {            // mantiene lo elegido al refrescar
+    const cur = sel.value;
+    sel.innerHTML = items.map(([v, t]) => '<option value="' + esc(v) + '">' + esc(t) + '</option>').join('');
+    if (items.some(([v]) => String(v) === cur)) sel.value = cur;
+  }
+  let editorListo = false;
+  function pintarEditor() {
+    fillSelect($('eSolar'), parcelas.map(x => [x.id, 'Nº ' + x.id + ' · ' + x.zona + ' · ' + (x.dueno ? '@' + igDe(x.dueno) : 'libre')]));
+    fillSelect($('eVec'), vecinos.map(x => [x.instagram, '@' + x.instagram + ' · ' + fmt(x.dinero) + (x.estado !== 'verificado' ? ' (pendiente)' : '')]));
+    fillSelect($('eJob'), empleos.map(e => [e.id, e.puesto + ' · ' + edificioDe(e)]));
+    if (!editorListo) { editorListo = true; cargarSolar(); cargarJob(); if (ciudad) { $('eIni').value = ciudad.dinero_inicial; $('eMax').value = ciudad.max_solares_por_vecino; } }
+  }
+  function cargarSolar() {
+    const x = parcelas.find(p => p.id === Number($('eSolar').value)); if (!x) return;
+    $('ePrecio').value = x.precio; $('eDueno').value = x.dueno ? '@' + igDe(x.dueno) : ''; $('eNivel').value = x.construccion || 'solar';
+  }
+  function cargarJob() {
+    const e = puesto(Number($('eJob').value)); if (!e) return;
+    $('eSueldo').value = e.sueldo; $('ePlazas').value = e.plazas;
+  }
+  $('eSolar').addEventListener('change', cargarSolar);
+  $('eJob').addEventListener('change', cargarJob);
+  const say = (id, err, ok) => { const m = $(id); m.className = 'note ' + (err ? 'bad' : 'good'); m.textContent = err ? err.message || err : ok; };
+
+  $('fSolar').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const id = Number($('eSolar').value), x = parcelas.find(p => p.id === id); if (!x) return;
+    const precio = parseInt($('ePrecio').value, 10), nivel = $('eNivel').value, dev = $('eDevolver').checked;
+    const nuevo = $('eDueno').value.trim().replace(/^@+/, '').toLowerCase(), viejo = x.dueno ? igDe(x.dueno) : '';
+    const hechos = [];
+    if (precio !== x.precio) { const r = await db.rpc('admin_precio', { p_id: id, p_precio: precio }); if (r.error) return say('mSolar', r.error); hechos.push('precio'); }
+    if (nuevo !== viejo) {
+      const r = nuevo ? await db.rpc('admin_dueno', { p_id: id, p_instagram: nuevo }) : await db.rpc('liberar_parcela', { p_id: id, p_devolver: dev });
+      if (r.error) return say('mSolar', r.error); hechos.push(nuevo ? 'dueño' : 'solar liberado');
+    }
+    if (nuevo && nivel !== (x.construccion || 'solar')) {
+      const r = await db.rpc('admin_construccion', { p_id: id, p_nivel: nivel, p_devolver: dev });
+      if (r.error) return say('mSolar', r.error); hechos.push('construcción' + (r.data && r.data.devuelto ? ' (devueltos ' + fmt(r.data.devuelto) + ')' : ''));
+    }
+    say('mSolar', null, hechos.length ? 'Guardado: ' + hechos.join(', ') + '.' : 'No había nada que cambiar.');
+    await cargar(); cargarSolar();
+  });
+
+  $('fDinero').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const imp = parseInt($('eImporte').value, 10);
+    if (!imp) return say('mDinero', 'Escribe una cantidad distinta de 0.');
+    const { data, error } = await db.rpc('admin_dinero', { p_instagram: $('eVec').value, p_importe: imp, p_concepto: $('eConcepto').value });
+    say('mDinero', error, '@' + $('eVec').value + ' ahora tiene ' + (data ? fmt(data.dinero) : '') + '.');
+    if (!error) { $('eImporte').value = ''; $('eConcepto').value = ''; }
+    await cargar();
+  });
+
+  $('fJob').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const { error } = await db.rpc('admin_empleo', { p_id: Number($('eJob').value), p_sueldo: parseInt($('eSueldo').value, 10), p_plazas: parseInt($('ePlazas').value, 10) });
+    say('mJob', error, 'Puesto guardado.');
+    await cargar();
+  });
+
+  $('fCaja').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const imp = parseInt($('eCaja').value, 10);
+    if (!imp) return say('mCaja', 'Escribe una cantidad distinta de 0.');
+    const { data, error } = await db.rpc('admin_caja', { p_importe: imp, p_concepto: $('eCajaMotivo').value });
+    say('mCaja', error, 'Caja: ' + (data ? fmt(data.caja) : '') + '.');
+    if (!error) { $('eCaja').value = ''; $('eCajaMotivo').value = ''; }
+    await cargar();
+  });
+
+  $('fReglas').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const { error } = await db.rpc('admin_reglas', { p_dinero_inicial: parseInt($('eIni').value, 10), p_max_solares: parseInt($('eMax').value, 10) });
+    say('mCaja', error, 'Reglas guardadas.');
+    await cargar();
+  });
+
   function pintarSolicitudes() {
     const sol = vecinos.filter(x => x.solicitud);
     $('cJobs').textContent = sol.length; $('cJobs').classList.toggle('zero', sol.length === 0);
@@ -210,13 +354,13 @@ form.row-form label { width: 230px; }
   async function cargar() {
     const [v, p, c, e] = await Promise.all([
       db.from('vecinos').select('*').order('creado', { ascending: true }),
-      db.from('parcelas').select('id, dueno, precio, ubicacion, comprada, tipo, edificio').order('id'),
-      db.from('ciudad').select('caja, semana, impuesto_pct, ibi_pct').eq('id', 1).single(),
+      db.from('parcelas').select('id, dueno, precio, ubicacion, comprada, tipo, edificio, construccion, zona').order('id'),
+      db.from('ciudad').select('caja, semana, impuesto_pct, ibi_pct, dinero_inicial, max_solares_por_vecino').eq('id', 1).single(),
       db.from('empleos').select('id, parcela, puesto, sueldo, plazas').order('parcela')
     ]);
     vecinos = v.data || []; parcelas = (p.data || []).filter(x => x.tipo !== 'publico'); empleos = e.data || []; ciudad = c.data;
     edificios = (p.data || []).filter(x => x.tipo === 'publico');
-    pintarSemana(); pintarSolicitudes();
+    pintarSemana(); pintarSolicitudes(); pintarEditor();
     const pend = vecinos.filter(x => x.estado === 'pendiente'), ver = vecinos.filter(x => x.estado === 'verificado');
     $('sPob').textContent = ver.length; $('sPend').textContent = pend.length;
     $('sVend').textContent = parcelas.filter(x => x.dueno).length + ' / ' + parcelas.length;
@@ -226,10 +370,15 @@ form.row-form label { width: 230px; }
     const vendidas = parcelas.filter(x => x.dueno);
     $('tSol').innerHTML = vendidas.length ? vendidas.map(x => {
       const v = vecinos.find(y => y.id === x.dueno);
-      return '<tr><td>Nº ' + x.id + '</td><td>' + esc(x.ubicacion) + '</td><td>' + (v ? '@' + esc(v.instagram) : '–') + '</td><td>' + fmt(x.precio) + '</td><td>' + (x.comprada ? fecha(x.comprada) : '–') + '</td>' +
-        '<td class="actions"><button type="button" class="danger" data-lib="0" data-id="' + x.id + '">Expropiar</button>' +
+      const c = x.construccion || 'solar', built = c !== 'solar';
+      return '<tr><td>Nº ' + x.id + '</td><td>' + esc(x.ubicacion) + '</td><td>' + (v ? '@' + esc(v.instagram) : '–') + '</td><td>' + fmt(x.precio) + '</td>' +
+        '<td>' + NIVELES[c] + (built ? ' <span class="muted">(vale ' + fmt(VALOR[c]) + ')</span>' : '') + '</td><td>' + (x.comprada ? fecha(x.comprada) : '–') + '</td>' +
+        '<td class="actions">' +
+        (built ? '<button type="button" class="danger" data-der="0" data-id="' + x.id + '">Derribar sin devolver</button>' +
+                 '<button type="button" data-der="1" data-id="' + x.id + '">Derribar y devolver ' + fmt(COSTE[c]) + '</button>' : '') +
+        '<button type="button" class="danger" data-lib="0" data-id="' + x.id + '">Expropiar</button>' +
         '<button type="button" data-lib="1" data-id="' + x.id + '">Liberar y devolver</button></td></tr>';
-    }).join('') : '<tr><td colspan="6" class="empty">No hay solares vendidos.</td></tr>';
+    }).join('') : '<tr><td colspan="7" class="empty">No hay solares vendidos.</td></tr>';
     $('tVec').innerHTML = ver.length ? ver.map(x => {
       const sol = parcelas.filter(p => p.dueno === x.id).map(p => 'Nº ' + p.id).join(', ') || '–';
       const e = x.empleo ? puesto(x.empleo) : null;
@@ -275,6 +424,16 @@ form.row-form label { width: 230px; }
     b.disabled = false; b.dataset.sure = ''; b.textContent = 'Nueva contraseña';
   }
   $('tSol').addEventListener('click', async e => {
+    const d = e.target.closest('button[data-der]');
+    if (d) {
+      if (d.dataset.sure !== '1') { d.dataset.sure = '1'; d.textContent = '¿Seguro?'; return; }
+      d.disabled = true;
+      const id = Number(d.dataset.id), devolver = d.dataset.der === '1';
+      const { data, error } = await db.rpc('admin_derribar', { p_id: id, p_devolver: devolver });
+      const m = $('msg3'); m.hidden = false; m.className = error ? 'err' : 'okmsg';
+      m.textContent = error ? error.message : 'Solar Nº ' + id + ': derribado un nivel' + (data && data.devuelto ? ' y devueltos ' + fmt(data.devuelto) + '.' : ' sin devolución.');
+      await cargar(); return;
+    }
     const b = e.target.closest('button[data-lib]'); if (!b) return;
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro?'; return; }
     b.disabled = true;
