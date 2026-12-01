@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Mundiciudad · Admin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Panel de trabajo: una columna, tablas densas, rojo de cartel "SE VENDE" como acento. Look oscuro único, igual que el barrio. */
+:root {
+  --bg: #0b0e12; --panel: #131820; --line: #242c37; --ink: #f2efe9; --muted: #9aa3ad;
+  --accent: #d6442f; --ok: #3f9d68; --warn: #e2b04a;
+  --display: "Space Grotesk", "Arial Narrow", Arial, sans-serif; --body: "Inter", "Segoe UI", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--body); }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: calc(env(safe-area-inset-top, 0px) + 24px) 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
+header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+h1 { margin: 0; font: 700 26px var(--display); }
+h2 { margin: 0 0 10px; font: 700 17px var(--display); display: flex; gap: 8px; align-items: center; }
+.muted { color: var(--muted); }
+.spacer { flex: 1; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.stat b { display: block; font: 700 24px var(--display); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.count { font: 600 12px var(--body); background: var(--accent); color: #fff; border-radius: 99px; padding: 1px 8px; }
+.count.zero { background: var(--line); color: var(--muted); }
+.table { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+td.code { font: 700 15px var(--display); letter-spacing: .04em; }
+td.actions { display: flex; gap: 6px; justify-content: flex-end; }
+a { color: #ffb4a6; }
+button { font: 500 13px var(--body); color: var(--ink); background: #1c232d; border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; cursor: pointer; }
+button:hover { background: #242d39; }
+button:disabled { opacity: .5; cursor: default; }
+button.ok { background: var(--ok); border-color: transparent; color: #fff; font-weight: 600; }
+button.danger { background: transparent; border-color: #6b2a22; color: #ff9c8a; }
+button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-offset: 2px; }
+input { font: 16px var(--body); color: var(--ink); background: #0f141a; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; width: 100%; }
+form { display: grid; gap: 10px; max-width: 360px; }
+label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.err { color: #ff9c8a; margin: 0; }
+.okmsg { color: #8fe0a8; margin: 0; }
+.search { max-width: 280px; margin-bottom: 10px; }
+.empty { color: var(--muted); padding: 10px 0; }
+.help { margin: 0 0 12px; color: var(--muted); max-width: 70ch; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Mundiciudad · Admin</h1>
+    <span class="spacer"></span>
+    <a href="./">Ver el barrio</a>
+    <button type="button" id="logout" hidden>Salir</button>
+  </header>
+
+  <section id="loginBox" hidden>
+    <h2>Entrar</h2>
+    <form id="loginForm">
+      <label for="email">Email<input id="email" type="email" autocomplete="email" required></label>
+      <label for="pass">Contraseña<input id="pass" type="password" autocomplete="current-password" required></label>
+      <p class="err" id="loginErr" hidden></p>
+      <button type="submit" class="ok">Entrar</button>
+    </form>
+  </section>
+
+  <section id="noAdmin" hidden>
+    <p>Esta cuenta no es de administrador.</p>
+  </section>
+
+  <section id="noConfig" hidden>
+    <p>Falta conectar la base de datos (Supabase).</p>
+  </section>
+
+  <div id="panel" hidden style="display:grid; gap:20px">
+    <section>
+      <div class="stats">
+        <div class="stat"><b id="sPob">–</b><span>vecinos verificados</span></div>
+        <div class="stat"><b id="sPend">–</b><span>pendientes de verificar</span></div>
+        <div class="stat"><b id="sVend">–</b><span>solares vendidos</span></div>
+        <div class="stat"><b id="sCaja">–</b><span>caja del ayuntamiento</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Pendientes de verificar <span class="count" id="cPend">0</span></h2>
+      <p class="help">Busca el código que te han mandado por Instagram. Verifica solo si el mensaje o comentario viene de la misma cuenta que aparece aquí. Al verificar recibe el dinero inicial. Rechazar borra la solicitud y deja el @ libre.</p>
+      <input class="search" id="q" placeholder="Buscar código o @usuario" autocomplete="off">
+      <p id="msg" hidden></p>
+      <div class="table"><table>
+        <thead><tr><th>Instagram</th><th>Código</th><th>Registrado</th><th></th></tr></thead>
+        <tbody id="tPend"></tbody>
+      </table></div>
+    </section>
+
+    <section>
+      <h2>Vecinos</h2>
+      <div class="table"><table>
+        <thead><tr><th>Instagram</th><th>Dinero</th><th>Solares</th><th>Alta</th></tr></thead>
+        <tbody id="tVec"></tbody>
+      </table></div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  const SUPABASE_URL = 'https://ysuspzhmswapdcaifqax.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_XZeDtonFyZPXtQn53lcqzg_foPw1c6I';
+  const $ = id => document.getElementById(id);
+  const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fecha = s => new Date(s).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const show = (id, on) => { $(id).hidden = !on; };
+
+  if (!SUPABASE_URL || !SUPABASE_KEY || !window.supabase) { show('noConfig', true); return; }
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  let vecinos = [], parcelas = [];
+
+  async function arrancar() {
+    const { data: { session } } = await db.auth.getSession();
+    show('logout', !!session);
+    if (!session) { show('loginBox', true); show('panel', false); show('noAdmin', false); return; }
+    show('loginBox', false);
+    const { data: admin } = await db.rpc('es_admin');
+    if (!admin) { show('noAdmin', true); show('panel', false); return; }
+    show('noAdmin', false); show('panel', true);
+    await cargar();
+  }
+
+  async function cargar() {
+    const [v, p, c] = await Promise.all([
+      db.from('vecinos').select('*').order('creado', { ascending: true }),
+      db.from('parcelas').select('id, dueno'),
+      db.from('ciudad').select('caja').eq('id', 1).single()
+    ]);
+    vecinos = v.data || []; parcelas = p.data || [];
+    const pend = vecinos.filter(x => x.estado === 'pendiente'), ver = vecinos.filter(x => x.estado === 'verificado');
+    $('sPob').textContent = ver.length; $('sPend').textContent = pend.length;
+    $('sVend').textContent = parcelas.filter(x => x.dueno).length + ' / ' + parcelas.length;
+    $('sCaja').textContent = c.data ? fmt(c.data.caja) : '–';
+    $('cPend').textContent = pend.length; $('cPend').classList.toggle('zero', pend.length === 0);
+    pintarPendientes();
+    $('tVec').innerHTML = ver.length ? ver.map(x => {
+      const sol = parcelas.filter(p => p.dueno === x.id).map(p => 'Nº ' + p.id).join(', ') || '–';
+      return '<tr><td><a href="https://instagram.com/' + encodeURIComponent(x.instagram) + '" target="_blank" rel="noopener">@' + esc(x.instagram) + '</a></td><td>' + fmt(x.dinero) + '</td><td>' + sol + '</td><td>' + fecha(x.creado) + '</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="empty">Todavía no hay vecinos verificados.</td></tr>';
+  }
+
+  function pintarPendientes() {
+    const q = $('q').value.trim().toLowerCase().replace(/^@/, '');
+    const pend = vecinos.filter(x => x.estado === 'pendiente' && (!q || x.instagram.includes(q) || x.codigo.toLowerCase().includes(q)));
+    $('tPend').innerHTML = pend.length ? pend.map(x =>
+      '<tr><td><a href="https://instagram.com/' + encodeURIComponent(x.instagram) + '" target="_blank" rel="noopener">@' + esc(x.instagram) + '</a></td>' +
+      '<td class="code">' + esc(x.codigo) + '</td><td>' + fecha(x.creado) + '</td>' +
+      '<td class="actions"><button type="button" class="danger" data-act="rechazar" data-ig="' + esc(x.instagram) + '">Rechazar</button>' +
+      '<button type="button" class="ok" data-act="verificar" data-ig="' + esc(x.instagram) + '">Verificar</button></td></tr>'
+    ).join('') : '<tr><td colspan="4" class="empty">' + (q ? 'Nadie coincide con la búsqueda.' : 'No hay nadie pendiente.') + '</td></tr>';
+  }
+
+  $('q').addEventListener('input', pintarPendientes);
+  $('tPend').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const ig = b.dataset.ig, act = b.dataset.act;
+    if (act === 'rechazar' && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro?'; return; }
+    b.disabled = true;
+    const { error } = await db.rpc(act, { p_instagram: ig });
+    const m = $('msg'); m.hidden = false;
+    m.className = error ? 'err' : 'okmsg';
+    m.textContent = error ? error.message : (act === 'verificar' ? '@' + ig + ' verificado: ya tiene su dinero inicial.' : 'Solicitud de @' + ig + ' rechazada.');
+    await cargar();
+  });
+
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const { error } = await db.auth.signInWithPassword({ email: $('email').value, password: $('pass').value });
+    if (error) { $('loginErr').textContent = error.message === 'Invalid login credentials' ? 'Email o contraseña incorrectos.' : error.message; $('loginErr').hidden = false; return; }
+    $('loginErr').hidden = true; arrancar();
+  });
+  $('logout').addEventListener('click', async () => { await db.auth.signOut(); arrancar(); });
+  setInterval(() => { if (!$('panel').hidden) cargar(); }, 20000);
+  arrancar();
+})();
+</script>
+</body>
+</html>

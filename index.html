@@ -61,7 +61,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
 #play { min-width: 118px; }
 .spacer { flex: 1; }
 
-.tip { position: fixed; z-index: 5; pointer-events: none; padding: 10px 12px; border-radius: 10px; background: var(--glass);
+.tip { position: fixed; z-index: 5; pointer-events: auto; max-width: 240px; padding: 10px 12px; border-radius: 10px; background: var(--glass);
   border: 1px solid var(--line); backdrop-filter: blur(10px); font-size: 12px; line-height: 1.45; min-width: 160px; }
 .tip strong { font-family: var(--display); font-size: 16px; display: block; }
 .tip .tag { display: inline-block; margin-top: 4px; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; }
@@ -69,6 +69,37 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
   padding: 8px 14px; border-radius: 99px; background: var(--glass); border: 1px solid var(--line); font-size: 12px; color: var(--muted);
   max-width: calc(100vw - 32px); text-align: center; }
 .ui.off { display: none; }
+
+/* cuenta y compra */
+.acct { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+.acct:empty { display: none; }
+.chip { padding: 4px 9px; border-radius: 99px; background: rgba(255,255,255,.08); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.chip.pend { color: #ffd27a; }
+.chip.ok { color: #8fe0a8; }
+button.primary { background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; }
+button.primary:hover { background: #e2553f; }
+button:disabled { opacity: .6; cursor: default; }
+.tip .actions { display: flex; gap: 6px; margin-top: 8px; }
+.tip .actions button { flex: 1; }
+.tip .note { margin: 6px 0 0; color: var(--muted); }
+.tip .tag.sold { background: #1f6b45; }
+.modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0,0,0,.55);
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) max(16px, env(safe-area-inset-left, 0px)); }
+.sheet { position: relative; width: min(400px, 100%); max-height: 100%; overflow: auto; padding: 20px; display: grid; gap: 12px; background: rgba(14,18,24,.94); }
+.sheet h2 { margin: 0; padding-right: 36px; font-family: var(--display); font-size: 22px; }
+.sheet p { margin: 0; line-height: 1.5; font-size: 14px; }
+.sheet form { display: grid; gap: 10px; }
+.sheet label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.sheet input { font: 16px var(--body); color: var(--ink); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 9px; padding: 10px 11px; }
+.sheet button.primary { padding: 11px; font-size: 15px; }
+.err { color: #ff9c8a; margin: 0; font-size: 13px; }
+.x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; }
+.link { background: none; border: 0; padding: 0; color: #ffb4a6; text-decoration: underline; font-size: 14px; }
+.code { font-family: var(--display); font-size: 30px; font-weight: 700; letter-spacing: .06em; text-align: center; padding: 12px;
+  border: 1px dashed rgba(255,255,255,.3); border-radius: 12px; user-select: all; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 560px) {
   h1 { font-size: 21px; }
@@ -88,9 +119,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
   <header class="card brand">
     <h1>Mundiciudad</h1>
     <div class="stats">
-      <div class="sale"><b>16</b><span>solares en venta</span></div>
+      <div class="sale"><b id="enVenta">16</b><span>solares en venta</span></div>
       <div><b>3.500–6.000</b><span>según ubicación</span></div>
     </div>
+    <div class="acct" id="acct"></div>
   </header>
 
   <div class="card clock" aria-live="off">
@@ -118,6 +150,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
 <div id="tip" class="tip" hidden></div>
 <div id="toast" class="toast" hidden>Pulsa H o toca dos veces la pantalla para recuperar los controles</div>
 
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="sheet card">
+    <button class="x" id="modalClose" type="button" aria-label="Cerrar">×</button>
+    <h2 id="modalTitle">Hazte vecino</h2>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
@@ -333,16 +374,33 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
   let plotId = 9;
 
   const fmtNum = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  function signTexture(n, precio) {
+  function signTexture(n, precio, dueno) {
+    const col = dueno ? '#1f6b45' : '#c8372a';
     return canvasTex(512, (g, s) => {
       g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, s, s);
-      g.fillStyle = '#c8372a'; g.fillRect(0, 0, s, 150);
+      g.fillStyle = col; g.fillRect(0, 0, s, 150);
       g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = 'bold 92px Arial'; g.fillText('SE VENDE', s / 2, 80);
-      g.fillStyle = '#1b1b1b'; g.font = 'bold 170px Arial'; g.fillText('Nº ' + n, s / 2, 290);
-      g.font = 'bold 56px Arial'; g.fillText('BARRIO · ' + fmtNum(precio), s / 2, 430);
-      g.strokeStyle = '#c8372a'; g.lineWidth = 14; g.strokeRect(7, 7, s - 14, s - 14);
+      g.font = 'bold 92px Arial'; g.fillText(dueno ? 'VENDIDO' : 'SE VENDE', s / 2, 80);
+      g.fillStyle = '#1b1b1b';
+      if (dueno) {
+        g.font = 'bold 130px Arial'; g.fillText('Nº ' + n, s / 2, 255);
+        const label = '@' + dueno; let fs = 66;
+        g.font = 'bold ' + fs + 'px Arial';
+        while (g.measureText(label).width > s - 60 && fs > 24) { fs -= 4; g.font = 'bold ' + fs + 'px Arial'; }
+        g.fillText(label, s / 2, 410);
+      } else {
+        g.font = 'bold 170px Arial'; g.fillText('Nº ' + n, s / 2, 290);
+        g.font = 'bold 56px Arial'; g.fillText('BARRIO · ' + fmtNum(precio), s / 2, 430);
+      }
+      g.strokeStyle = col; g.lineWidth = 14; g.strokeRect(7, 7, s - 14, s - 14);
     });
+  }
+  function setSign(p, dueno) {
+    if (p.userData.dueno === dueno) return;
+    p.userData.dueno = dueno;
+    const m = p.userData.signMat, old = m.map;
+    m.map = signTexture(p.userData.id, p.userData.precio, dueno); m.needsUpdate = true;
+    if (old) old.dispose();
   }
 
   for (const [sx, sz] of QUADS) {
@@ -382,6 +440,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
       const face = j === 0 ? -sz : sz;
       const sign = new THREE.Group();
       const mats = [whiteMat, whiteMat, whiteMat, whiteMat, new THREE.MeshStandardMaterial({ map: signTexture(plotId, precio), roughness: 0.7 }), whiteMat];
+      p.userData.signMat = mats[4]; p.userData.dueno = null;
       const board = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 0.07), mats);
       board.position.y = 2.1; board.castShadow = true; sign.add(board);
       for (const px of [-0.85, 0.85]) {
@@ -572,7 +631,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
     if (off) toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
   }
   document.getElementById('hide').addEventListener('click', () => toggleUI(true));
-  window.addEventListener('keydown', e => { if (e.key === 'h' || e.key === 'H') toggleUI(); });
+  window.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input, textarea')) return;
+    if (e.key === 'Escape' && !modal.hidden) { closeModal(); return; }
+    if (e.key === 'h' || e.key === 'H') toggleUI();
+  });
   renderer.domElement.addEventListener('dblclick', () => { if (ui.classList.contains('off')) toggleUI(false); });
 
   // selección de parcelas
@@ -587,17 +650,54 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
     const hit = ray.intersectObjects(plots)[0];
     return hit ? hit.object : null;
   }
+  let confirming = null, tipMsg = '';
   function select(p) {
     if (selected === p) return;
     if (selected) selected.material.emissive.setHex(0x000000);
-    selected = p;
+    selected = p; confirming = null; tipMsg = '';
     if (!p) { tip.hidden = true; return; }
     p.material.emissive.setHex(0x3a1a10);
-    const d = p.userData;
-    tip.innerHTML = '<strong>Parcela ' + d.id + '</strong>Zona ' + d.zona + ' · ' + d.ubic + '<br>Solar vacío · Precio: ' + fmtNum(d.precio) + '<br><span class="tag">En venta</span>';
+    renderTip();
     tip.hidden = false;
     placeTip();
   }
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function renderTip() {
+    if (!selected) return;
+    const d = selected.userData, a = account;
+    let h = '<strong>Parcela ' + d.id + '</strong>' + esc(d.ubic) + ' · ' + fmtNum(d.precio) + '<br>';
+    if (d.dueno) {
+      h += 'Dueño: <b>@' + esc(d.dueno) + '</b><br><span class="tag sold">Vendido</span>';
+    } else {
+      h += '<span class="tag">En venta</span>';
+      if (!db) { /* compras aún no activas */ }
+      else if (!a.logged) h += '<div class="actions"><button type="button" class="primary" data-act="login">Entrar para comprar</button></div>';
+      else if (!a.vecino) h += '<div class="actions"><button type="button" class="primary" data-act="login">Completa tu registro</button></div>';
+      else if (a.vecino.estado !== 'verificado') h += '<p class="note">Tu cuenta está pendiente de verificar.</p>';
+      else if (a.solares.length >= a.max_solares) h += '<p class="note">Ya tienes el máximo de solares (' + a.max_solares + ').</p>';
+      else if (a.vecino.dinero < d.precio) h += '<p class="note">No te llega: tienes ' + fmtNum(a.vecino.dinero) + '.</p>';
+      else if (confirming === d.id) h += '<p class="note">Te quedarán ' + fmtNum(a.vecino.dinero - d.precio) + '.</p><div class="actions"><button type="button" data-act="cancel">Cancelar</button><button type="button" class="primary" data-act="confirm">Confirmar</button></div>';
+      else h += '<div class="actions"><button type="button" class="primary" data-act="buy">Comprar por ' + fmtNum(d.precio) + '</button></div>';
+    }
+    if (tipMsg) h += '<p class="note">' + esc(tipMsg) + '</p>';
+    tip.innerHTML = h;
+  }
+  tip.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b || !selected) return;
+    const act = b.dataset.act, id = selected.userData.id;
+    tipMsg = '';
+    if (act === 'login') { openModal(account.logged ? 'finish' : 'register'); return; }
+    if (act === 'buy') { confirming = id; renderTip(); return; }
+    if (act === 'cancel') { confirming = null; renderTip(); return; }
+    if (act === 'confirm') {
+      b.disabled = true; b.textContent = 'Comprando…';
+      const { error } = await db.rpc('comprar_parcela', { p_id: id });
+      confirming = null;
+      tipMsg = error ? error.message : 'Solar comprado. ¡Bienvenido a tu parcela!';
+      await Promise.all([cargarMapa(), cargarCuenta()]);
+      renderTip();
+    }
+  });
   function placeTip() {
     if (!selected || tip.hidden) return;
     tipPos.copy(selected.position); tipPos.y = 1.5; tipPos.project(camera);
@@ -613,7 +713,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
   }
   const cv = renderer.domElement;
   cv.addEventListener('pointermove', ev => {
-    if (ev.pointerType === 'mouse' && !ui.classList.contains('off') && ev.buttons === 0) select(plotAt(ev.clientX, ev.clientY));
+    if (ev.pointerType === 'mouse' && ev.buttons === 0) cv.style.cursor = plotAt(ev.clientX, ev.clientY) ? 'pointer' : '';
   });
   cv.addEventListener('pointerdown', ev => { if (ev.isPrimary) down = { x: ev.clientX, y: ev.clientY, t: performance.now() }; });
   cv.addEventListener('pointerup', ev => {
@@ -622,7 +722,131 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
     down = null;
     if (moved < 10 && dt < 500) select(plotAt(ev.clientX, ev.clientY));
   });
-  cv.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') select(null); });
+
+  // ---------- cuentas y compras (Supabase) ----------
+  // Claves públicas del proyecto (pensadas para ir en la web; la seguridad está en la base de datos).
+  const SUPABASE_URL = 'https://ysuspzhmswapdcaifqax.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_XZeDtonFyZPXtQn53lcqzg_foPw1c6I';
+  const INSTAGRAM = 'mundiciudad';
+  const db = (SUPABASE_URL && SUPABASE_KEY && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  let account = { logged: false, admin: false, vecino: null, solares: [], max_solares: 1 };
+  const enVenta = document.getElementById('enVenta'), acct = document.getElementById('acct');
+  const modal = document.getElementById('modal'), modalBody = document.getElementById('modalBody'), modalTitle = document.getElementById('modalTitle');
+
+  async function cargarMapa() {
+    if (!db) return;
+    const { data, error } = await db.rpc('estado_mapa');
+    if (error || !data) return;
+    data.forEach(r => { const p = plots.find(x => x.userData.id === r.id); if (p) setSign(p, r.dueno || null); });
+    enVenta.textContent = plots.filter(p => !p.userData.dueno).length;
+    if (selected) renderTip();
+  }
+  async function cargarCuenta() {
+    if (!db) return;
+    const { data } = await db.rpc('yo');
+    account = data || { logged: false, admin: false, vecino: null, solares: [], max_solares: 1 };
+    renderAcct();
+    if (selected) renderTip();
+    if (!modal.hidden && modal.dataset.mode === 'account') renderModal('account');
+  }
+  function renderAcct() {
+    if (!db) { acct.innerHTML = ''; return; }
+    const a = account;
+    if (!a.logged) acct.innerHTML = '<button type="button" class="primary" data-open="register">Hazte vecino</button><button type="button" data-open="login">Entrar</button>';
+    else if (!a.vecino) acct.innerHTML = '<button type="button" class="primary" data-open="finish">Completa tu registro</button>';
+    else {
+      const ok = a.vecino.estado === 'verificado';
+      acct.innerHTML = '<span class="chip">@' + esc(a.vecino.instagram) + '</span>' +
+        (ok ? '<span class="chip ok">' + fmtNum(a.vecino.dinero) + '</span>' : '<span class="chip pend">Pendiente</span>') +
+        '<button type="button" data-open="account">Mi cuenta</button>';
+    }
+  }
+  acct.addEventListener('click', e => { const b = e.target.closest('button'); if (b) openModal(b.dataset.open); });
+
+  function openModal(mode) { modal.hidden = false; renderModal(mode); const f = modal.querySelector('input'); if (f) f.focus(); }
+  function closeModal() { modal.hidden = true; }
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+  const authMsg = m => ({
+    'Invalid login credentials': 'Email o contraseña incorrectos.',
+    'User already registered': 'Ya existe una cuenta con ese email. Usa "Entrar".',
+    'Password should be at least 6 characters.': 'La contraseña necesita al menos 6 caracteres.',
+    'Email not confirmed': 'Tienes que confirmar tu email antes de entrar.'
+  }[m] || m);
+
+  function renderModal(mode) {
+    modal.dataset.mode = mode;
+    const a = account;
+    if (mode === 'register' || mode === 'login' || mode === 'finish') {
+      const reg = mode === 'register', fin = mode === 'finish';
+      modalTitle.textContent = reg ? 'Hazte vecino' : fin ? 'Completa tu registro' : 'Entrar';
+      modalBody.innerHTML =
+        (reg ? '<p>Crea tu cuenta, verifica tu Instagram y recibirás tu dinero inicial para comprar un solar.</p>' : '') +
+        (fin ? '<p>Solo falta tu usuario de Instagram para darte tu código de verificación.</p>' : '') +
+        '<form id="authForm" novalidate>' +
+        (reg || fin ? '<label for="fIg">Tu usuario de Instagram<input id="fIg" placeholder="@tuusuario" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>' : '') +
+        (fin ? '' : '<label for="fEmail">Email<input id="fEmail" type="email" autocomplete="email" required></label>' +
+          '<label for="fPass">Contraseña<input id="fPass" type="password" minlength="6" autocomplete="' + (reg ? 'new-password' : 'current-password') + '" required></label>') +
+        '<p class="err" id="fErr" hidden></p>' +
+        '<button type="submit" class="primary">' + (reg ? 'Crear cuenta' : fin ? 'Obtener mi código' : 'Entrar') + '</button></form>' +
+        (reg ? '<p>¿Ya tienes cuenta? <button type="button" class="link" data-mode="login">Entrar</button></p>' : '') +
+        (mode === 'login' ? '<p>¿Aún no eres vecino? <button type="button" class="link" data-mode="register">Crear cuenta</button></p>' : '');
+      const form = document.getElementById('authForm'), err = document.getElementById('fErr');
+      form.addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const btn = form.querySelector('button[type=submit]'), label = btn.textContent;
+        const ig = (document.getElementById('fIg') || {}).value, email = (document.getElementById('fEmail') || {}).value, pass = (document.getElementById('fPass') || {}).value;
+        const fail = m => { err.textContent = m; err.hidden = false; btn.disabled = false; btn.textContent = label; };
+        err.hidden = true; btn.disabled = true; btn.textContent = 'Un momento…';
+        if ((reg || fin) && !/^@?[A-Za-z0-9._]{1,30}$/.test((ig || '').trim())) return fail('Escribe tu usuario de Instagram (solo letras, números, puntos y guiones bajos).');
+        if (!fin && (!email || !pass)) return fail('Escribe tu email y una contraseña.');
+        if (reg) {
+          const r = await db.auth.signUp({ email, password: pass });
+          if (r.error) return fail(authMsg(r.error.message));
+          if (!r.data.session) return fail('Te hemos enviado un email para confirmar la cuenta. Confírmala y luego entra.');
+        } else if (mode === 'login') {
+          const r = await db.auth.signInWithPassword({ email, password: pass });
+          if (r.error) return fail(authMsg(r.error.message));
+        }
+        if (reg || fin) {
+          const r = await db.rpc('registrar', { p_instagram: ig });
+          if (r.error) { await cargarCuenta(); renderModal('finish'); const e2 = document.getElementById('fErr'); e2.textContent = r.error.message; e2.hidden = false; return; }
+        }
+        await cargarCuenta();
+        renderModal(account.vecino ? 'account' : 'finish');
+      });
+      modalBody.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => openModal(b.dataset.mode)));
+      return;
+    }
+    // mode === 'account'
+    const v = a.vecino;
+    if (!v) { renderModal(a.logged ? 'finish' : 'login'); return; }
+    if (v.estado !== 'verificado') {
+      modalTitle.textContent = 'Verifica tu Instagram';
+      modalBody.innerHTML =
+        '<p>Tu código de vecino:</p><div class="code">' + esc(v.codigo) + '</div>' +
+        '<p>Mándalo desde <b>@' + esc(v.instagram) + '</b> por mensaje directo a <b>@' + INSTAGRAM + '</b>, o escríbelo en un comentario del post fijado.</p>' +
+        '<p>Cuando lo comprobemos recibirás tu dinero inicial y podrás comprar tu solar. Esta ventana se actualiza sola.</p>' +
+        '<button type="button" id="logout">Salir</button>';
+    } else {
+      modalTitle.textContent = 'Mi cuenta';
+      modalBody.innerHTML =
+        '<dl class="kv"><dt>Vecino</dt><dd>@' + esc(v.instagram) + '</dd><dt>Dinero</dt><dd>' + fmtNum(v.dinero) + '</dd>' +
+        '<dt>Solares</dt><dd>' + (a.solares.length ? a.solares.map(n => 'Nº ' + n).join(', ') : 'Ninguno todavía') + '</dd></dl>' +
+        (a.solares.length ? '' : '<p>Toca un solar con el cartel rojo para comprarlo.</p>') +
+        (a.admin ? '<p><a href="admin.html" style="color:#ffb4a6">Abrir panel de administrador</a></p>' : '') +
+        '<button type="button" id="logout">Salir</button>';
+    }
+    document.getElementById('logout').addEventListener('click', async () => { await db.auth.signOut(); closeModal(); await cargarCuenta(); });
+  }
+
+  if (db) {
+    db.auth.onAuthStateChange(() => { setTimeout(cargarCuenta, 0); });
+    cargarCuenta(); cargarMapa();
+    db.channel('parcelas').on('postgres_changes', { event: '*', schema: 'public', table: 'parcelas' }, () => cargarMapa()).subscribe();
+    setInterval(() => { cargarMapa(); if (account.vecino && account.vecino.estado !== 'verificado') cargarCuenta(); }, 30000);
+  }
 
   // ---------- tamaño ----------
   function resize() {
