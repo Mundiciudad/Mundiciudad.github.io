@@ -566,7 +566,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
   function toggleUI(force) {
     const off = force !== undefined ? force : !ui.classList.contains('off');
     ui.classList.toggle('off', off);
-    tip.hidden = true;
+    select(null);
     clearTimeout(toastTimer);
     toast.hidden = !off;
     if (off) toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
@@ -576,29 +576,53 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
   renderer.domElement.addEventListener('dblclick', () => { if (ui.classList.contains('off')) toggleUI(false); });
 
   // selección de parcelas
-  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-  let hovered = null;
-  function pick(ev) {
-    if (ui.classList.contains('off')) return;
+  // Ratón: pasar por encima. Táctil: un toque corto (sin arrastrar) selecciona; tocar fuera deselecciona.
+  // La ficha se ancla encima del solar y lo sigue aunque muevas la cámara.
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), tipPos = new THREE.Vector3();
+  let selected = null, down = null;
+  function plotAt(cx, cy) {
     const r = renderer.domElement.getBoundingClientRect();
-    ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ptr.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, camera);
     const hit = ray.intersectObjects(plots)[0];
-    const p = hit ? hit.object : null;
-    if (hovered && hovered !== p) hovered.material.emissive.setHex(0x000000);
-    hovered = p;
-    if (p) {
-      p.material.emissive.setHex(0x3a1a10);
-      const d = p.userData;
-      tip.innerHTML = '<strong>Parcela ' + d.id + '</strong>Zona ' + d.zona + ' · ' + d.ubic + '<br>Solar vacío · Precio: ' + fmtNum(d.precio) + '<br><span class="tag">En venta</span>';
-      tip.hidden = false;
-      const x = Math.min(ev.clientX + 14, innerWidth - 200), y = Math.min(ev.clientY + 14, innerHeight - 110);
-      tip.style.left = x + 'px'; tip.style.top = y + 'px';
-    } else tip.hidden = true;
+    return hit ? hit.object : null;
   }
-  renderer.domElement.addEventListener('pointermove', pick);
-  renderer.domElement.addEventListener('click', pick);
-  renderer.domElement.addEventListener('pointerleave', () => { tip.hidden = true; if (hovered) hovered.material.emissive.setHex(0); hovered = null; });
+  function select(p) {
+    if (selected === p) return;
+    if (selected) selected.material.emissive.setHex(0x000000);
+    selected = p;
+    if (!p) { tip.hidden = true; return; }
+    p.material.emissive.setHex(0x3a1a10);
+    const d = p.userData;
+    tip.innerHTML = '<strong>Parcela ' + d.id + '</strong>Zona ' + d.zona + ' · ' + d.ubic + '<br>Solar vacío · Precio: ' + fmtNum(d.precio) + '<br><span class="tag">En venta</span>';
+    tip.hidden = false;
+    placeTip();
+  }
+  function placeTip() {
+    if (!selected || tip.hidden) return;
+    tipPos.copy(selected.position); tipPos.y = 1.5; tipPos.project(camera);
+    if (tipPos.z > 1) { tip.style.visibility = 'hidden'; return; }
+    tip.style.visibility = 'visible';
+    const r = renderer.domElement.getBoundingClientRect();
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = r.left + (tipPos.x + 1) / 2 * r.width - w / 2;
+    let y = r.top + (1 - tipPos.y) / 2 * r.height - h - 12;
+    x = Math.max(8, Math.min(x, innerWidth - w - 8));
+    y = Math.max(8, Math.min(y, innerHeight - h - 8));
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  const cv = renderer.domElement;
+  cv.addEventListener('pointermove', ev => {
+    if (ev.pointerType === 'mouse' && !ui.classList.contains('off') && ev.buttons === 0) select(plotAt(ev.clientX, ev.clientY));
+  });
+  cv.addEventListener('pointerdown', ev => { if (ev.isPrimary) down = { x: ev.clientX, y: ev.clientY, t: performance.now() }; });
+  cv.addEventListener('pointerup', ev => {
+    if (!down || !ev.isPrimary || ui.classList.contains('off')) { down = null; return; }
+    const moved = Math.hypot(ev.clientX - down.x, ev.clientY - down.y), dt = performance.now() - down.t;
+    down = null;
+    if (moved < 10 && dt < 500) select(plotAt(ev.clientX, ev.clientY));
+  });
+  cv.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') select(null); });
 
   // ---------- tamaño ----------
   function resize() {
@@ -649,6 +673,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
     });
 
     renderer.render(scene, camera);
+    placeTip();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
