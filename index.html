@@ -100,6 +100,7 @@ button:disabled { opacity: .6; cursor: default; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+.sheet .note2 { font-size: 13px; color: var(--muted); }
 
 @media (max-width: 560px) {
   h1 { font-size: 21px; }
@@ -728,6 +729,9 @@ button:disabled { opacity: .6; cursor: default; }
   const SUPABASE_URL = 'https://ysuspzhmswapdcaifqax.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_XZeDtonFyZPXtQn53lcqzg_foPw1c6I';
   const INSTAGRAM = 'mundiciudad';
+  // No pedimos email: la cuenta interna se forma con el @ y un dominio propio que no recibe correo.
+  const ACCOUNT_DOMAIN = 'mundiciudad.github.io';
+  const normIg = s => String(s || '').trim().replace(/^@+/, '').toLowerCase();
   const db = (SUPABASE_URL && SUPABASE_KEY && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
   let account = { logged: false, admin: false, vecino: null, solares: [], max_solares: 1 };
   const enVenta = document.getElementById('enVenta'), acct = document.getElementById('acct');
@@ -769,11 +773,11 @@ button:disabled { opacity: .6; cursor: default; }
   modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
   const authMsg = m => ({
-    'Invalid login credentials': 'Email o contraseña incorrectos.',
-    'User already registered': 'Ya existe una cuenta con ese email. Usa "Entrar".',
-    'Password should be at least 6 characters.': 'La contraseña necesita al menos 6 caracteres.',
-    'Email not confirmed': 'Tienes que confirmar tu email antes de entrar.'
+    'Invalid login credentials': 'Usuario o contraseña incorrectos.',
+    'User already registered': 'Ese @ ya tiene cuenta. Usa "Entrar". Si no es tuyo o has olvidado la contraseña, escríbenos por Instagram a @' + INSTAGRAM + '.',
+    'Password should be at least 6 characters.': 'La contraseña necesita al menos 8 caracteres.'
   }[m] || m);
+  const forgot = '<p class="note2">¿Has olvidado la contraseña? Escríbenos por Instagram a <b>@' + INSTAGRAM + '</b> y te damos una nueva.</p>';
 
   function renderModal(mode) {
     modal.dataset.mode = mode;
@@ -782,29 +786,30 @@ button:disabled { opacity: .6; cursor: default; }
       const reg = mode === 'register', fin = mode === 'finish';
       modalTitle.textContent = reg ? 'Hazte vecino' : fin ? 'Completa tu registro' : 'Entrar';
       modalBody.innerHTML =
-        (reg ? '<p>Crea tu cuenta, verifica tu Instagram y recibirás tu dinero inicial para comprar un solar.</p>' : '') +
+        (reg ? '<p>Solo te pedimos tu @ de Instagram y una contraseña. No guardamos email ni ningún otro dato.</p>' : '') +
         (fin ? '<p>Solo falta tu usuario de Instagram para darte tu código de verificación.</p>' : '') +
         '<form id="authForm" novalidate>' +
-        (reg || fin ? '<label for="fIg">Tu usuario de Instagram<input id="fIg" placeholder="@tuusuario" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>' : '') +
-        (fin ? '' : '<label for="fEmail">Email<input id="fEmail" type="email" autocomplete="email" required></label>' +
-          '<label for="fPass">Contraseña<input id="fPass" type="password" minlength="6" autocomplete="' + (reg ? 'new-password' : 'current-password') + '" required></label>') +
+        '<label for="fIg">Tu usuario de Instagram<input id="fIg" placeholder="@tuusuario" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>' +
+        (fin ? '' : '<label for="fPass">Contraseña' + (reg ? ' (mínimo 8 caracteres)' : '') + '<input id="fPass" type="password" minlength="8" autocomplete="' + (reg ? 'new-password' : 'current-password') + '" required></label>') +
         '<p class="err" id="fErr" hidden></p>' +
         '<button type="submit" class="primary">' + (reg ? 'Crear cuenta' : fin ? 'Obtener mi código' : 'Entrar') + '</button></form>' +
         (reg ? '<p>¿Ya tienes cuenta? <button type="button" class="link" data-mode="login">Entrar</button></p>' : '') +
-        (mode === 'login' ? '<p>¿Aún no eres vecino? <button type="button" class="link" data-mode="register">Crear cuenta</button></p>' : '');
+        (mode === 'login' ? '<p>¿Aún no eres vecino? <button type="button" class="link" data-mode="register">Crear cuenta</button></p>' + forgot : '');
       const form = document.getElementById('authForm'), err = document.getElementById('fErr');
       form.addEventListener('submit', async ev => {
         ev.preventDefault();
         const btn = form.querySelector('button[type=submit]'), label = btn.textContent;
-        const ig = (document.getElementById('fIg') || {}).value, email = (document.getElementById('fEmail') || {}).value, pass = (document.getElementById('fPass') || {}).value;
+        const ig = normIg((document.getElementById('fIg') || {}).value), pass = (document.getElementById('fPass') || {}).value;
+        const email = ig + '@' + ACCOUNT_DOMAIN;
         const fail = m => { err.textContent = m; err.hidden = false; btn.disabled = false; btn.textContent = label; };
         err.hidden = true; btn.disabled = true; btn.textContent = 'Un momento…';
-        if ((reg || fin) && !/^@?[A-Za-z0-9._]{1,30}$/.test((ig || '').trim())) return fail('Escribe tu usuario de Instagram (solo letras, números, puntos y guiones bajos).');
-        if (!fin && (!email || !pass)) return fail('Escribe tu email y una contraseña.');
+        if (!/^[a-z0-9._]{1,30}$/.test(ig)) return fail('Escribe tu usuario de Instagram (solo letras, números, puntos y guiones bajos).');
+        if (!fin && !pass) return fail('Escribe tu contraseña.');
+        if (reg && pass.length < 8) return fail('La contraseña necesita al menos 8 caracteres.');
         if (reg) {
           const r = await db.auth.signUp({ email, password: pass });
           if (r.error) return fail(authMsg(r.error.message));
-          if (!r.data.session) return fail('Te hemos enviado un email para confirmar la cuenta. Confírmala y luego entra.');
+          if (!r.data.session) return fail('No se ha podido abrir la sesión. Prueba a entrar con "Entrar".');
         } else if (mode === 'login') {
           const r = await db.auth.signInWithPassword({ email, password: pass });
           if (r.error) return fail(authMsg(r.error.message));
