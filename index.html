@@ -135,7 +135,7 @@ button:disabled { opacity: .6; cursor: default; }
     <h1>Mundiciudad</h1>
     <div class="stats">
       <div class="sale"><b id="enVenta">16</b><span>solares en venta</span></div>
-      <div><b>3.500–6.000</b><span>según ubicación</span></div>
+      <div><b>2.500–6.000</b><span>según ubicación</span></div>
     </div>
     <div class="acct" id="acct"></div>
   </header>
@@ -349,7 +349,7 @@ button:disabled { opacity: .6; cursor: default; }
   }
 
   // ---------- calles ----------
-  const ROADS_X = [-45, 0, 45];   // calles que van en eje Z
+  const ROADS_X = [-45, 0, 45, 90];   // calles que van en eje Z
   const ROADS_Z = [-53, 0, 53];   // calles que van en eje X
   const ROAD_W = 10, ROAD_L = 420;
   function road(x, z, alongZ, y) {
@@ -385,11 +385,14 @@ button:disabled { opacity: .6; cursor: default; }
   const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1efe9, roughness: 0.8 });
   const postMat = new THREE.MeshStandardMaterial({ color: 0x9a7b55, roughness: 0.9 });
   const QUADS = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+  // Manzanas: centro en x, hacia dónde crecen (dir), lado (sz) y zona. Barrio = solares 9-24, Afueras = 25-32.
+  const BLOCKS = QUADS.map(([sx, sz]) => ({ x: sx * 22.5, dir: sx, sz, zona: 'Barrio' }))
+    .concat([{ x: 67.5, dir: 1, sz: -1, zona: 'Afueras' }, { x: 67.5, dir: 1, sz: 1, zona: 'Afueras' }]);
   const plots = [];
   let plotId = 9;
 
   const fmtNum = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  function signTexture(n, precio, dueno) {
+  function signTexture(n, precio, dueno, zona) {
     const col = dueno ? '#1f6b45' : '#c8372a';
     return canvasTex(512, (g, s) => {
       g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, s, s);
@@ -405,7 +408,7 @@ button:disabled { opacity: .6; cursor: default; }
         g.fillText(label, s / 2, 410);
       } else {
         g.font = 'bold 170px Arial'; g.fillText('Nº ' + n, s / 2, 290);
-        g.font = 'bold 56px Arial'; g.fillText('BARRIO · ' + fmtNum(precio), s / 2, 430);
+        g.font = 'bold 56px Arial'; g.fillText((zona || 'Barrio').toUpperCase() + ' · ' + fmtNum(precio), s / 2, 430);
       }
       g.strokeStyle = col; g.lineWidth = 14; g.strokeRect(7, 7, s - 14, s - 14);
     });
@@ -414,30 +417,34 @@ button:disabled { opacity: .6; cursor: default; }
     if (p.userData.dueno === dueno) return;
     p.userData.dueno = dueno;
     const m = p.userData.signMat, old = m.map;
-    m.map = signTexture(p.userData.id, p.userData.precio, dueno); m.needsUpdate = true;
+    m.map = signTexture(p.userData.id, p.userData.precio, dueno, p.userData.zona); m.needsUpdate = true;
     if (old) old.dispose();
   }
 
-  for (const [sx, sz] of QUADS) {
+  for (const B of BLOCKS) {
+    const sx = B.dir, sz = B.sz;
     const block = new THREE.Mesh(new THREE.BoxGeometry(35, 0.18, 43), sidewalkMat);
     sidewalkTex.repeat.set(35 / 3, 43 / 3);
-    block.position.set(sx * 22.5, 0.09, sz * 26.5); block.receiveShadow = true; block.castShadow = false; scene.add(block);
+    block.position.set(B.x, 0.09, sz * 26.5); block.receiveShadow = true; block.castShadow = false; scene.add(block);
     const lawn = new THREE.Mesh(new THREE.PlaneGeometry(29, 37), verge);
-    lawn.rotation.x = -Math.PI / 2; lawn.position.set(sx * 22.5, 0.185, sz * 26.5); lawn.receiveShadow = true; scene.add(lawn);
+    lawn.rotation.x = -Math.PI / 2; lawn.position.set(B.x, 0.185, sz * 26.5); lawn.receiveShadow = true; scene.add(lawn);
+    if (B.zona === 'Afueras') plotId = Math.max(plotId, 25);
 
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
-      const cx = sx * (15 + i * 15), cz = sz * (17 + j * 19);
+      const cx = B.x + sx * (i * 15 - 7.5), cz = sz * (17 + j * 19);
       const mat = new THREE.MeshStandardMaterial({ map: solarTexes[plotId % 3], roughness: 1, emissive: 0x000000 });
       const p = new THREE.Mesh(new THREE.PlaneGeometry(13.4, 17.4), mat);
       p.rotation.x = -Math.PI / 2; p.rotation.z = rand() < .5 ? 0 : Math.PI;
       p.position.set(cx, 0.19, cz); p.receiveShadow = true;
       // más caro cuanto más cerca de las calles centrales (x=0 y z=0)
       const near = (i === 0 ? 1 : 0) + (j === 0 ? 1 : 0);
-      const precio = near === 2 ? 6000 : near === 1 ? 5000 : 3500;
-      const ubic = near === 2 ? 'Esquina central' : near === 1 ? 'Junto a calle central' : 'Exterior';
+      const afu = B.zona === 'Afueras';
+      const precio = afu ? (j === 0 ? 3000 : 2500) : near === 2 ? 6000 : near === 1 ? 5000 : 3500;
+      const ubic = afu ? (j === 0 ? 'Afueras, junto a calle principal' : 'Afueras') : near === 2 ? 'Esquina central' : near === 1 ? 'Junto a calle central' : 'Exterior';
       const face = j === 0 ? -sz : sz;
       const extras = [];   // estacas, cuerda y cartel: se ocultan cuando hay algo construido
-      p.userData = { id: plotId, zona: 'Barrio', precio, ubic, cx, cz, face, extras, tipo: 'solar', construccion: 'solar', bkey: 'solar' };
+      const roadX = ROADS_X.reduce((best, rx) => Math.abs(rx - cx) < Math.abs(best - cx) ? rx : best, ROADS_X[0]);
+      p.userData = { id: plotId, zona: B.zona, precio, ubic, cx, cz, face, sideX: Math.sign(roadX - cx), extras, tipo: 'solar', construccion: 'solar', bkey: 'solar' };
       scene.add(p); plots.push(p);
 
       // estacas y cuerda
@@ -457,7 +464,7 @@ button:disabled { opacity: .6; cursor: default; }
 
       // cartel SE VENDE mirando a la calle más cercana
       const sign = new THREE.Group();
-      const mats = [whiteMat, whiteMat, whiteMat, whiteMat, new THREE.MeshStandardMaterial({ map: signTexture(plotId, precio), roughness: 0.7 }), whiteMat];
+      const mats = [whiteMat, whiteMat, whiteMat, whiteMat, new THREE.MeshStandardMaterial({ map: signTexture(plotId, precio, null, B.zona), roughness: 0.7 }), whiteMat];
       p.userData.signMat = mats[4]; p.userData.dueno = null;
       const board = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.2, 0.07), mats);
       board.position.y = 2.1; board.castShadow = true; sign.add(board);
@@ -466,6 +473,7 @@ button:disabled { opacity: .6; cursor: default; }
         post.position.set(px, 1.3, -0.07); post.castShadow = true; sign.add(post);
       }
       sign.position.set(cx + (i === 0 ? -3 : 3) * sx, 0.18, cz + face * 7.9);
+      p.userData.i = i; p.userData.j = j;
       sign.rotation.y = face > 0 ? 0 : Math.PI;
       scene.add(sign); extras.push(sign);
       plotId++;
@@ -549,14 +557,36 @@ button:disabled { opacity: .6; cursor: default; }
       bx(g, 2.6, 2.8, 0.06, GLASS, 0, 0, 5.03);
     },
     'Hospital'(g) {
-      const white = M(0xf2f3f5, 0.7), red = M(0xc8372a, 0.6);
-      bx(g, 11, 10, 11, white, 0, 0, -2.5);
-      for (const y of [2.6, 5.1, 7.6]) bx(g, 11.06, 0.9, 11.06, GLASS_BLUE, 0, y, -2.5);
-      bx(g, 12.5, 4, 5, M(0xe4e7ea, 0.7), 0, 0, 4.5);
-      bx(g, 0.6, 2.4, 0.1, red, 0, 6.8, 3.05); bx(g, 2.4, 0.6, 0.1, red, 0, 7.7, 3.05);
-      label(g, 'HOSPITAL', '#ffffff', '#c8372a', 7, 1.3, 0, 3.2, 7.03);
-      bx(g, 3, 2.6, 0.06, GLASS, 0, 0, 7.03);
-      bx(g, 4.5, 0.25, 1.8, DARK, 0, 2.7, 7.9);
+      // torre de habitaciones con bandas de ventanas + zócalo de urgencias + helipuerto
+      const white = M(0xf1f2f4, 0.7), red = new THREE.MeshBasicMaterial({ color: 0xe0302a });
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(11.6, 14, 8.6), [hospWin, hospWin, white, white, hospWin, hospWin]);
+      tower.position.set(0, 7, -4.1); tower.castShadow = tower.receiveShadow = true; g.add(tower);
+      bx(g, 12, 0.5, 9, M(0xd5d8dc, 0.7), 0, 14, -4.1);
+      bx(g, 3, 2.2, 3, M(0xc9ccd1, 0.7), -3.5, 14.5, -6);                       // maquinaria
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 0.15, 32), M(0x3a3f45, 0.8));
+      pad.position.set(2, 14.6, -3.6); pad.receiveShadow = true; g.add(pad);
+      const hTex = canvasTex(256, (k, s) => { k.clearRect(0, 0, s, s); k.strokeStyle = '#f4f4f4'; k.lineWidth = 10; k.beginPath(); k.arc(s / 2, s / 2, s / 2 - 14, 0, 7); k.stroke();
+        k.fillStyle = '#f4f4f4'; k.font = 'bold 150px Arial'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('H', s / 2, s / 2 + 8); });
+      const h = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshStandardMaterial({ map: hTex, transparent: true, roughness: 0.8 }));
+      h.rotation.x = -Math.PI / 2; h.position.set(2, 14.69, -3.6); g.add(h);
+      // cruz roja luminosa y nombre arriba en la fachada
+      bx(g, 0.7, 2.6, 0.12, red, -3.6, 10.6, 0.2); bx(g, 2.6, 0.7, 0.12, red, -3.6, 11.55, 0.2);
+      label(g, 'HOSPITAL', '#f1f2f4', '#1f4e9c', 6, 1.2, 1.6, 12.2, 0.21);
+      // zócalo de urgencias y vestíbulo acristalado
+      bx(g, 12.6, 4.4, 6.4, white, 0, 0, 3.4);
+      bx(g, 8, 3.2, 0.08, GLASS, -1.6, 0.2, 6.62);
+      bx(g, 12.7, 0.35, 6.5, M(0xd5d8dc, 0.7), 0, 4.4, 3.4);
+      label(g, 'URGENCIAS', '#c8372a', '#ffffff', 4.2, 0.9, 4, 3.8, 6.63);
+      bx(g, 5.4, 0.3, 2.2, M(0xe9ebee, 0.6), 4, 3, 7.7);                      // marquesina de ambulancias
+      for (const x of [1.6, 6.4]) bx(g, 0.18, 3, 0.18, M(0x9aa1a8, 0.4, 0.5), x, 0, 8.6);
+      // ambulancia
+      bx(g, 1.9, 1.9, 4, M(0xf7f7f2, 0.5), 4, 0.25, 7.4);
+      bx(g, 1.95, 0.35, 4.05, M(0xd0361f, 0.5), 4, 1.05, 7.4);
+      bx(g, 1.2, 0.18, 0.4, new THREE.MeshBasicMaterial({ color: 0x3b7bff }), 4, 2.15, 6);
+      for (const [x, z] of [[3.1, 6], [4.9, 6], [3.1, 8.6], [4.9, 8.6]]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.25, 14), M(0x1c1c1c, 0.9));
+        w.rotation.z = Math.PI / 2; w.position.set(x, 0.38, z); g.add(w);
+      }
     },
     'Panadería'(g) {
       bx(g, 8, 4.2, 7, M(0xc98a5a, 0.9), 0, 0, 1.5);
@@ -575,32 +605,119 @@ button:disabled { opacity: .6; cursor: default; }
       bx(g, 12, 0.03, 4.4, M(0x3b3c3e, 0.9), 0, 0, 6.4);
       for (let x = -5; x <= 5; x += 2.5) bx(g, 0.12, 0.02, 3, M(0xe6e4dc), x, 0.03, 6.6);
     },
-    'Centro comercial'(g) {
-      bx(g, 13, 6, 15, M(0xd9cfbf, 0.85), 0, 0, -0.5);
-      bx(g, 10, 4, 11, GLASS_BLUE, 0, 6, -1.5);
-      bx(g, 10.4, 0.3, 11.4, DARK, 0, 10, -1.5);
-      bx(g, 5.5, 0.3, 1.5, DARK, 0, 3.4, 7.7);
-      bx(g, 4.6, 3.2, 0.06, GLASS, 0, 0, 7.03);
-      label(g, 'CENTRO COMERCIAL', '#2b2f35', '#ffffff', 10, 1.2, 0, 4.7, 7.04);
+    'Centro comercial'(g, W, D) {
+      // estilo gran superficie: paneles grises, cristalera corrida, letras verdes luminosas y aparcamiento delante
+      W = W || 13.4; D = D || 17.4;
+      const bw = W - 0.8, bd = Math.max(8, D * 0.6), z0 = -D / 2 + 0.4 + bd;      // z0 = fachada
+      const body = new THREE.Mesh(new THREE.BoxGeometry(bw, 9, bd), panelMat);
+      body.position.set(0, 4.5, z0 - bd / 2); body.castShadow = body.receiveShadow = true; g.add(body);
+      bx(g, bw + 0.2, 0.5, bd + 0.2, M(0xb9bdc2, 0.6), 0, 9, z0 - bd / 2);        // remate
+      // cristalera corrida (con luz dentro por la noche)
+      const glassW = bw * 0.62;
+      const cg = new THREE.Mesh(new THREE.BoxGeometry(glassW, 4.6, 0.1), curtainMat);
+      cg.position.set(-bw * 0.17, 2.6, z0 + 0.06); g.add(cg);
+      const cg2 = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.24, 4.6, 0.1), curtainMat);
+      cg2.position.set(bw * 0.34, 2.6, z0 + 0.06); g.add(cg2);
+      bx(g, bw, 0.55, 1.8, M(0x24272b, 0.5, 0.3), 0, 4.9, z0 + 0.9);              // banda negra / marquesina
+      // logo: icono + letras verdes que brillan
+      const textW = Math.min(bw * 0.5, 15);
+      label3D(g, 'MUNDIPLAZA', textW, textW * 0.16, bw * 0.12, 7, z0 + 0.08);
+      const icon = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), logoMat);
+      icon.position.set(bw * 0.12 - textW / 2 - 1.8, 7, z0 + 0.09); g.add(icon);
+      label3D(g, 'MUNDIPLAZA', 3.2, 0.5, -bw * 0.32, 5.17, z0 + 1.81);          // letrero pequeño en la marquesina
+      // focos de fachada
+      for (let x = -bw / 2 + 2; x < bw / 2 - 1; x += 4) bx(g, 0.3, 0.2, 0.5, M(0x2a2c30, 0.5), x, 8.3, z0 + 0.25);
+      // aparcamiento
+      const pd = D / 2 - z0 - 0.2;
+      if (pd > 2) {
+        bx(g, bw, 0.03, pd, M(0x3b3c3e, 0.9), 0, 0, z0 + pd / 2 + 0.1);
+        for (let x = -bw / 2 + 1.5; x < bw / 2 - 1; x += 2.6) bx(g, 0.12, 0.02, Math.min(4, pd - 0.6), M(0xe6e4dc), x, 0.03, z0 + pd / 2 + 0.6);
+        // carritos
+        bx(g, 2.6, 1.3, 1, M(0x2fa64a, 0.6), bw / 2 - 2.2, 0, z0 + 2);
+        bx(g, 2.8, 0.1, 1.2, M(0x24272b, 0.5), bw / 2 - 2.2, 1.6, z0 + 2);
+      }
     }
   };
 
-  function updatePlot(p, r) {
+  // materiales del centro comercial y del hospital
+  const panelTex = canvasTex(256, (k, s) => {
+    k.fillStyle = '#9a9ea3'; k.fillRect(0, 0, s, s);
+    for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) {
+      k.fillStyle = (x + y) % 2 ? '#a3a7ac' : '#95999e'; k.fillRect(x * 128 + 2, y * 128 + 2, 124, 124);
+    }
+    k.strokeStyle = '#5f6368'; k.lineWidth = 3; k.strokeRect(1, 1, s - 2, s - 2);
+  }, 6, 2);
+  const panelMat = new THREE.MeshStandardMaterial({ map: panelTex, roughness: 0.55, metalness: 0.25 });
+  const curtainTex = canvasTex(256, (k, s) => {
+    const gr = k.createLinearGradient(0, 0, 0, s); gr.addColorStop(0, '#41515f'); gr.addColorStop(1, '#232c35');
+    k.fillStyle = gr; k.fillRect(0, 0, s, s);
+    k.fillStyle = 'rgba(255,240,205,.18)'; k.fillRect(0, s * 0.55, s, s * 0.45);       // interior iluminado
+    k.fillStyle = '#c9ccd0'; for (let x = 0; x <= s; x += 64) k.fillRect(x - 3, 0, 6, s);
+    k.fillRect(0, s * 0.3, s, 5);
+  }, 6, 1);
+  const curtainMat = new THREE.MeshStandardMaterial({ map: curtainTex, roughness: 0.1, metalness: 0.5, emissive: 0xffe9c4, emissiveIntensity: 0 });
+  const hospTex = canvasTex(256, (k, s) => {
+    k.fillStyle = '#eef0f2'; k.fillRect(0, 0, s, s);
+    for (let y = 0; y < 4; y++) { k.fillStyle = '#2b4760'; k.fillRect(0, y * 64 + 20, s, 28); k.fillStyle = '#d9dde1'; for (let x = 0; x < s; x += 32) k.fillRect(x, y * 64 + 20, 3, 28); }
+  }, 2, 3.5);
+  const hospWin = new THREE.MeshStandardMaterial({ map: hospTex, roughness: 0.5 });
+  const logoTex = canvasTex(256, (k, s) => {
+    k.clearRect(0, 0, s, s);
+    k.fillStyle = '#ffffff'; k.beginPath(); k.arc(s / 2, s / 2, s / 2 - 6, 0, 7); k.fill();
+    k.strokeStyle = '#2fbf4a'; k.lineWidth = 16; k.beginPath(); k.arc(s / 2, s / 2, s / 2 - 14, 0, 7); k.stroke();
+    // bolsa de la compra con una "M"
+    k.fillStyle = '#2fbf4a'; k.beginPath(); k.moveTo(70, 105); k.lineTo(186, 105); k.lineTo(176, 200); k.lineTo(80, 200); k.closePath(); k.fill();
+    k.strokeStyle = '#2fbf4a'; k.lineWidth = 10; k.beginPath(); k.arc(128, 105, 32, Math.PI, 0); k.stroke();
+    k.fillStyle = '#ffffff'; k.font = 'bold 72px Arial'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('M', 128, 155);
+  });
+  logoTex.wrapS = logoTex.wrapT = THREE.ClampToEdgeWrapping;
+  const logoMat = new THREE.MeshBasicMaterial({ map: logoTex, transparent: true });
+  function label3D(g, text, w, h, x, y, z) {          // letras verdes "de neón": se ven igual de día y brillan de noche
+    const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w);
+    const k = c.getContext('2d'); k.clearRect(0, 0, c.width, c.height);
+    let fs = c.height * 0.9; k.font = '900 ' + fs + 'px "Arial Black", Arial, sans-serif';
+    while (k.measureText(text).width > 1000 && fs > 20) { fs -= 4; k.font = '900 ' + fs + 'px "Arial Black", Arial, sans-serif'; }
+    k.textAlign = 'center'; k.textBaseline = 'middle';
+    k.shadowColor = 'rgba(80,255,110,.9)'; k.shadowBlur = c.height * 0.12;
+    k.fillStyle = '#5cf575'; k.fillText(text, 512, c.height / 2 + fs * 0.04);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false }));
+    m.position.set(x, y, z); g.add(m); return m;
+  }
+
+  function setPlotData(p, r) {
     const d = p.userData;
     d.tipo = r.tipo || 'solar'; d.edificio = r.edificio || null; d.construccion = r.construccion || 'solar';
+    d.anexoDe = r.anexo || null;
     setSign(p, r.dueno || null);
-    const key = d.tipo === 'publico' ? 'pub:' + d.edificio : d.construccion;
-    if (d.bkey === key) return;
+  }
+  function rebuildPlot(p) {
+    const d = p.userData;
+    const annex = plots.find(q => q.userData.anexoDe === d.id) || null;
+    const key = d.anexoDe ? 'anexo:' + d.anexoDe : (d.tipo === 'publico' ? 'pub:' + d.edificio : d.construccion) + (annex ? '+' + annex.userData.id : '');
+    if (d.bkey === key) return false;
     d.bkey = key;
     if (d.building) { scene.remove(d.building); d.building.traverse(o => { if (o.geometry) o.geometry.dispose(); }); d.building = null; }
-    const make = BUILD[d.tipo === 'publico' ? d.edificio : d.construccion];
+    const make = d.anexoDe ? null : BUILD[d.tipo === 'publico' ? d.edificio : d.construccion];
     if (make) {
-      const g = new THREE.Group(); make(g);
-      g.position.set(d.cx, 0.19, d.cz); g.rotation.y = d.face > 0 ? 0 : Math.PI;
+      // un edificio que ocupa dos solares se centra entre ambos
+      let x = d.cx, z = d.cz, rotY = d.face > 0 ? 0 : Math.PI, W = 13.4, D = 17.4;
+      if (annex) {
+        const a = annex.userData; x = (d.cx + a.cx) / 2; z = (d.cz + a.cz) / 2;
+        if (Math.abs(a.cz - d.cz) < 1) W = 13.4 * 2 + 1.6;                 // vecinos en la misma fila
+        else {                                                              // vecinos en la misma columna: mira a la calle lateral
+          W = 17.4 * 2 + 1.6; D = 13.4;
+          rotY = (d.sideX > 0) ? Math.PI / 2 : -Math.PI / 2;
+        }
+      }
+      const g = new THREE.Group(); make(g, W, D);
+      g.position.set(x, 0.19, z); g.rotation.y = rotY;
       g.traverse(o => { o.userData.plot = p; });
+      g.userData.W = W; g.userData.D = D; g.userData.publico = d.tipo === 'publico';
       scene.add(g); d.building = g;
     }
-    d.extras.forEach(o => { o.visible = !make; });
+    d.extras.forEach(o => { o.visible = !make && !d.anexoDe; });
+    return true;
   }
 
   // ---------- placas de calle "sin nombre" ----------
@@ -636,24 +753,25 @@ button:disabled { opacity: .6; cursor: default; }
     const pool = new THREE.Mesh(poolGeo, poolMat); pool.position.set(hx, 0.25, hz); scene.add(pool);
   }
   const streetTrees = [];
-  for (const [sx, sz] of QUADS) {
-    for (const [ex, dir] of [[6.5, -1], [38.5, 1]]) {           // aceras paralelas al eje Z
-      [12, 26, 40].forEach(z => lamp(sx * ex, sz * z, dir * sx, 0));
-      [19, 33].forEach(z => streetTrees.push([sx * ex, sz * z, 0.9]));
+  for (const B of BLOCKS) {
+    const sx = B.dir, sz = B.sz;
+    for (const [ex, dir] of [[-16, -1], [16, 1]]) {             // aceras paralelas al eje Z
+      [12, 26, 40].forEach(z => lamp(B.x + sx * ex, sz * z, dir * sx, 0));
+      [19, 33].forEach(z => streetTrees.push([B.x + sx * ex, sz * z, 0.9]));
     }
     for (const [ez, dir] of [[6.5, -1], [46.5, 1]]) {           // aceras paralelas al eje X
-      [12, 22.5, 33].forEach(x => lamp(sx * x, sz * ez, 0, dir * sz));
-      [17, 28].forEach(x => streetTrees.push([sx * x, sz * ez, 0.9]));
+      [-10.5, 0, 10.5].forEach(x => lamp(B.x + sx * x, sz * ez, 0, dir * sz));
+      [-5.5, 5.5].forEach(x => streetTrees.push([B.x + sx * x, sz * ez, 0.9]));
     }
   }
 
   // ---------- árboles (instanciados, se mecen con el viento) ----------
-  const treeList = streetTrees.map(t => ({ x: t[0], z: t[1], s: t[2] * (0.85 + rand() * 0.3), y: 0.18 }));
+  const treeList = streetTrees.map(t => ({ x: t[0], z: t[1], s: t[2] * (0.85 + rand() * 0.3), y: 0.18, street: true }));
   let tries = 0;
   while (treeList.length < 290 && tries < 6000) {
     tries++;
     const x = (rand() - .5) * 560, z = (rand() - .5) * 560;
-    if (Math.abs(x) < 54 && Math.abs(z) < 62) continue;
+    if (x > -54 && x < 99 && Math.abs(z) < 62) continue;
     if (nearAny(x, ROADS_X, 8) || nearAny(z, ROADS_Z, 8)) continue;
     treeList.push({ x, z, s: 0.8 + rand() * 0.8, y: 0 });
   }
@@ -674,7 +792,7 @@ button:disabled { opacity: .6; cursor: default; }
   treeList.forEach((t, i) => {
     const h = 3.2 * t.s;
     dummy.position.set(t.x, t.y, t.z); dummy.rotation.set(0, rand() * 6, 0); dummy.scale.set(t.s, h, t.s); dummy.updateMatrix();
-    trunks.setMatrixAt(i, dummy.matrix);
+    trunks.setMatrixAt(i, dummy.matrix); t.mat = dummy.matrix.clone();
     t.ph = rand() * 10;
     const col = new THREE.Color(greens[(rand() * greens.length) | 0]);
     for (let k = 0; k < 3; k++) {
@@ -690,10 +808,28 @@ button:disabled { opacity: .6; cursor: default; }
       const s = Math.sin(time * 1.3 + b.t.ph) * wind, c = Math.cos(time * 1.05 + b.t.ph * 1.7) * wind;
       dummy.position.set(b.bx + s * 0.12 * b.by / 5, b.by, b.bz + c * 0.08 * b.by / 5);
       dummy.rotation.set(c * 0.04, b.rot, s * 0.05);
-      dummy.scale.set(b.r, b.r, b.r); dummy.updateMatrix();
+      const sc = b.t.hidden ? 0.0001 : b.r;
+      dummy.scale.set(sc, sc, sc); dummy.updateMatrix();
       leaves.setMatrixAt(i, dummy.matrix);
     });
     leaves.instanceMatrix.needsUpdate = true;
+  }
+  // Quita los árboles de acera que quedan delante de la fachada de un negocio (edificios públicos).
+  const hiddenMat = new THREE.Matrix4().makeScale(0.0001, 0.0001, 0.0001), tv = new THREE.Vector3();
+  function refreshTrees() {
+    const fronts = plots.map(p => p.userData.building).filter(b => b && b.userData.publico);
+    fronts.forEach(b => b.updateMatrixWorld(true));
+    treeList.forEach((t, i) => {
+      if (!t.street) return;
+      const hide = fronts.some(b => {
+        tv.set(t.x, 0.19, t.z); b.worldToLocal(tv);
+        return tv.z > b.userData.D / 2 - 1 && tv.z < b.userData.D / 2 + 6 && Math.abs(tv.x) < b.userData.W / 2 + 1.5;
+      });
+      if (hide === !!t.hidden) return;
+      t.hidden = hide;
+      trunks.setMatrixAt(i, hide ? hiddenMat : t.mat);
+      trunks.instanceMatrix.needsUpdate = true;
+    });
   }
   swayTrees(0, 1);
 
@@ -736,6 +872,7 @@ button:disabled { opacity: .6; cursor: default; }
 
     const lampOn = 1 - ss(-2, 7, elev);
     lampHeadMat.emissiveIntensity = lampOn * 2.4;
+    curtainMat.emissiveIntensity = lampOn * 0.45;
     glowMat.opacity = lampOn * 0.95;
     poolMat.opacity = lampOn * 0.5;
     starMat.opacity = 1 - ss(-12, 0, elev);
@@ -802,6 +939,7 @@ button:disabled { opacity: .6; cursor: default; }
   }
   let confirming = null, tipMsg = '';
   function select(p) {
+    if (p && p.userData.anexoDe) p = plots.find(q => q.userData.id === p.userData.anexoDe) || p;   // el anexo abre el edificio principal
     if (selected === p) return;
     if (selected) selected.material.emissive.setHex(0x000000);
     selected = p; confirming = null; tipMsg = '';
@@ -948,7 +1086,10 @@ button:disabled { opacity: .6; cursor: default; }
     const [m, e] = await Promise.all([db.rpc('estado_mapa'), db.rpc('empleos_lista')]);
     if (!e.error && e.data) empleos = e.data;
     if (m.error || !m.data) return;
-    m.data.forEach(r => { const p = plots.find(x => x.userData.id === r.id); if (p) updatePlot(p, r); });
+    m.data.forEach(r => { const p = plots.find(x => x.userData.id === r.id); if (p) setPlotData(p, r); });
+    let changed = false;
+    plots.forEach(p => { if (rebuildPlot(p)) changed = true; });
+    if (changed) refreshTrees();
     enVenta.textContent = plots.filter(p => !p.userData.dueno && p.userData.tipo !== 'publico').length;
     if (selected) renderTip();
   }
