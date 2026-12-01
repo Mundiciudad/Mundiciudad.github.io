@@ -60,6 +60,9 @@ label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 select { font: 16px var(--body); color: var(--ink); background: #0f141a; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; width: 100%; }
 label.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink); }
 label.check input { width: auto; margin-top: 2px; }
+td.desc { white-space: normal; min-width: 220px; max-width: 360px; }
+#tObras input, #tObras select { font-size: 14px; padding: 6px 8px; }
+#tObras input.num { width: 110px; } #tObras input.resp { width: 220px; } #tObras select { width: 150px; }
 form.row-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; max-width: none; }
 form.row-form label { width: 230px; }
 </style>
@@ -126,6 +129,16 @@ form.row-form label { width: 230px; }
       <div class="table"><table>
         <thead><tr><th>Instagram</th><th>Puesto</th><th>Edificio</th><th>Sueldo</th><th>Plazas</th><th></th></tr></thead>
         <tbody id="tJobs"></tbody>
+      </table></div>
+    </section>
+
+    <section>
+      <h2>Peticiones de obra <span class="count" id="cObras">0</span></h2>
+      <p class="help">Lo que los vecinos piden a MUNDIOBRAS para su casa. Escribe el presupuesto y una respuesta, elige el estado y guarda: el vecino lo verá en "Mi cuenta". Para cobrar la obra o cambiar lo construido usa la sección "Editar".</p>
+      <p id="msgObras" hidden></p>
+      <div class="table"><table>
+        <thead><tr><th>Vecino</th><th>Solar</th><th>Qué quiere</th><th>Máx.</th><th>Estado</th><th>Presupuesto</th><th>Respuesta</th><th></th></tr></thead>
+        <tbody id="tObras"></tbody>
       </table></div>
     </section>
 
@@ -248,6 +261,35 @@ form.row-form label { width: 230px; }
     if (document.activeElement !== $('tImp')) $('tImp').value = Math.round(ciudad.impuesto_pct * 1000) / 10;
     if (document.activeElement !== $('tIbi')) $('tIbi').value = Math.round(ciudad.ibi_pct * 1000) / 10;
   }
+  // ---------- Peticiones de obra ----------
+  let obras = [], obrasSucias = false;          // no repintar mientras estás escribiendo una respuesta
+  const ESTADOS = [['pendiente', 'Pendiente'], ['presupuestada', 'Presupuesto enviado'], ['aceptada', 'Aceptada'], ['hecha', 'Terminada'], ['rechazada', 'Rechazada']];
+  function pintarObras() {
+    const abiertas = obras.filter(x => x.estado === 'pendiente').length;
+    $('cObras').textContent = abiertas; $('cObras').classList.toggle('zero', abiertas === 0);
+    if (obrasSucias) return;
+    $('tObras').innerHTML = obras.length ? obras.map(x =>
+      '<tr data-id="' + x.id + '"><td>@' + esc(igDe(x.vecino)) + '<br><span class="muted">' + fecha(x.creado) + '</span></td><td>Nº ' + x.parcela + '</td>' +
+      '<td class="desc">' + esc(x.descripcion) + '</td><td>' + (x.presupuesto_max ? fmt(x.presupuesto_max) : '–') + '</td>' +
+      '<td><select class="oEst">' + ESTADOS.map(([v, t]) => '<option value="' + v + '"' + (v === x.estado ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></td>' +
+      '<td><input class="num oPre" type="number" min="0" step="100" value="' + (x.presupuesto != null ? x.presupuesto : '') + '" placeholder="Ej.: 4500"></td>' +
+      '<td><input class="resp oRes" value="' + esc(x.respuesta || '') + '" placeholder="Ej.: Piscina 4x8 en 2 semanas"></td>' +
+      '<td class="actions"><button type="button" class="ok" data-obra="' + x.id + '">Guardar</button></td></tr>'
+    ).join('') : '<tr><td colspan="8" class="empty">Nadie ha pedido obras todavía.</td></tr>';
+  }
+  $('tObras').addEventListener('input', () => { obrasSucias = true; });
+  $('tObras').addEventListener('change', () => { obrasSucias = true; });
+  $('tObras').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-obra]'); if (!b) return;
+    const tr = b.closest('tr'), pre = tr.querySelector('.oPre').value;
+    b.disabled = true;
+    const { error } = await db.rpc('admin_obra', { p_id: Number(b.dataset.obra), p_estado: tr.querySelector('.oEst').value,
+      p_presupuesto: pre === '' ? null : parseInt(pre, 10), p_respuesta: tr.querySelector('.oRes').value });
+    const m = $('msgObras'); m.hidden = false; m.className = error ? 'err' : 'okmsg';
+    m.textContent = error ? error.message : 'Petición guardada. El vecino ya lo ve en su cuenta.';
+    obrasSucias = false; await cargar();
+  });
+
   // ---------- Editar ----------
   const igDe = id => { const v = vecinos.find(x => x.id === id); return v ? v.instagram : ''; };
   function fillSelect(sel, items) {            // mantiene lo elegido al refrescar
@@ -352,15 +394,17 @@ form.row-form label { width: 230px; }
   }
 
   async function cargar() {
-    const [v, p, c, e] = await Promise.all([
+    const [v, p, c, e, o] = await Promise.all([
       db.from('vecinos').select('*').order('creado', { ascending: true }),
       db.from('parcelas').select('id, dueno, precio, ubicacion, comprada, tipo, edificio, construccion, zona').order('id'),
       db.from('ciudad').select('caja, semana, impuesto_pct, ibi_pct, dinero_inicial, max_solares_por_vecino').eq('id', 1).single(),
-      db.from('empleos').select('id, parcela, puesto, sueldo, plazas').order('parcela')
+      db.from('empleos').select('id, parcela, puesto, sueldo, plazas').order('parcela'),
+      db.from('obras').select('*').order('creado', { ascending: false }).limit(100)
     ]);
+    obras = o.data || [];
     vecinos = v.data || []; parcelas = (p.data || []).filter(x => x.tipo !== 'publico'); empleos = e.data || []; ciudad = c.data;
     edificios = (p.data || []).filter(x => x.tipo === 'publico');
-    pintarSemana(); pintarSolicitudes(); pintarEditor();
+    pintarSemana(); pintarSolicitudes(); pintarEditor(); pintarObras();
     const pend = vecinos.filter(x => x.estado === 'pendiente'), ver = vecinos.filter(x => x.estado === 'verificado');
     $('sPob').textContent = ver.length; $('sPend').textContent = pend.length;
     $('sVend').textContent = parcelas.filter(x => x.dueno).length + ' / ' + parcelas.length;
