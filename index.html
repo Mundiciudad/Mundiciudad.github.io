@@ -120,6 +120,27 @@ button:disabled { opacity: .6; cursor: default; }
 ul.obras { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
 ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; }
 .est { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 99px; background: rgba(255,255,255,.1); margin-right: 4px; }
+/* probador MUNDISTYLE */
+.sheet > * { min-width: 0; }
+.modal[data-mode="look"] .sheet { width: min(460px, 100%); background: linear-gradient(180deg, rgba(20,23,27,.97), rgba(12,14,17,.97)); border: 1px solid rgba(201,162,74,.45); }
+.modal[data-mode="look"] .sheet h2 { font-family: Georgia, "Times New Roman", serif; color: #e8c877; letter-spacing: .04em; }
+.look-stage { position: relative; height: 250px; border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #3a3226, #14171b 70%); border: 1px solid rgba(201,162,74,.3); touch-action: none; cursor: grab; }
+.look-stage canvas { width: 100%; height: 100%; display: block; }
+.look-stage .hint { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 11px; color: rgba(255,255,255,.45); pointer-events: none; }
+.look-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.look-tabs button { flex: none; padding: 6px 11px; border-radius: 99px; font-size: 13px; }
+.look-tabs button[aria-pressed="true"] { background: #c9a24a; border-color: #c9a24a; color: #14171b; font-weight: 700; }
+.look-ops { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.look-ops button { display: grid; gap: 1px; text-align: left; padding: 8px 10px; border-radius: 9px; font-size: 13px; }
+.look-ops button small { color: var(--muted); font-size: 11px; }
+.look-ops button[aria-pressed="true"] { border-color: #e8c877; background: rgba(201,162,74,.18); }
+.look-cols { display: flex; flex-wrap: wrap; gap: 7px; }
+.look-cols button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.18); }
+.look-cols button[aria-pressed="true"] { border-color: #e8c877; box-shadow: 0 0 0 2px #14171b inset; }
+.look-sec { font-size: 12px; color: var(--muted); margin: 2px 0 -4px; }
+.look-total { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(201,162,74,.3); font-size: 14px; }
+.look-total b { font-size: 20px; color: #e8c877; font-variant-numeric: tabular-nums; }
+.look-btns { display: flex; gap: 8px; } .look-btns button { flex: 1; }
 .est-presupuestada { background: #e2b04a; color: #1b1b1b; } .est-aceptada { background: #2f6fb0; } .est-hecha { background: #1f6b45; } .est-rechazada { background: #6b2a22; }
 
 @media (max-width: 560px) {
@@ -690,6 +711,50 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
       bx(top, 0.6, 0.5, 0.6, yellow, 8, -7.4, 0);
       g.userData.anim = t => { top.rotation.y = Math.sin(t * 0.08) * 1.4; };
     },
+    'Peluquería'(g) {
+      // MUNDISTYLE: bajo comercial negro con molduras doradas, postes de barbero y planta de piedra encima
+      const black = M(0x14171b, 0.45, 0.2), gold = M(0xc9a24a, 0.35, 0.8), stone = M(0xd9cdb8, 0.85), stoneD = M(0xbfb29b, 0.85);
+      const F = 4.6, W = 10.4;
+      bx(g, W, 8.6, 8.4, stone, 0, 0, F - 4.3);                         // cuerpo
+      bx(g, W + 0.4, 0.45, 8.8, stoneD, 0, 8.6, F - 4.3);               // cornisa
+      bx(g, W + 0.2, 0.25, 0.3, stoneD, 0, 5.15, F + 0.05);             // moldura entre plantas
+      for (const x of [-3.4, 0, 3.4]) {                                // ventanas de arriba con recercado
+        bx(g, 1.7, 2.2, 0.1, stoneD, x, 5.75, F + 0.02);
+        bx(g, 1.3, 1.9, 0.08, GLASS, x, 5.9, F + 0.07);
+        bx(g, 1.9, 0.18, 0.4, stoneD, x, 5.65, F + 0.15);
+      }
+      // escaparate negro y dorado
+      bx(g, W, 5.1, 0.25, black, 0, 0, F + 0.12);
+      const trim = (w, h, x, y) => { bx(g, w, 0.07, 0.06, gold, x, y, F + 0.28); bx(g, w, 0.07, 0.06, gold, x, y + h - 0.07, F + 0.28);
+        bx(g, 0.07, h, 0.06, gold, x - w / 2 + 0.035, y, F + 0.28); bx(g, 0.07, h, 0.06, gold, x + w / 2 - 0.035, y, F + 0.28); };
+      goldSign(g, 'MUNDISTYLE', 'PELUQUERÍA · MODA', 7.6, 1.45, 0, 4.25, F + 0.27);
+      trim(7.8, 1.6, 0, 3.45);
+      bx(g, W, 0.06, 0.08, gold, 0, 3.3, F + 0.27);
+      // escaparate con neón dentro y puerta de cristal
+      bx(g, 4.6, 2.5, 0.06, GLASS, -2.2, 0.75, F + 0.27); trim(4.7, 2.6, -2.2, 0.7);
+      neonSign(g, 'MUNDISTYLE', 2.6, 0.5, -2.2, 2.45, F + 0.31);
+      neonSign(g, '✂  CORTES · TINTES · ROPA', 3.4, 0.35, -2.2, 1.95, F + 0.31);
+      bx(g, 1.7, 2.75, 0.06, GLASS, 2.6, 0.18, F + 0.27); trim(1.8, 2.85, 2.6, 0.12);
+      bx(g, 0.05, 0.6, 0.08, gold, 2.05, 1.3, F + 0.33);                // tirador
+      for (const x of [-3.2, -1.2]) trim(1.6, 0.5, x, 0.12);            // cuarterones dorados bajo el escaparate
+      const chk = new THREE.Mesh(new THREE.BoxGeometry(W, 0.22, 0.3), checkerMat); chk.position.set(0, 0.11, F + 0.2); g.add(chk);
+      // postes de barbero con farolillo, uno a cada lado del letrero
+      for (const x of [-4.55, 4.55]) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.2, 20), poleMat);
+        pole.position.set(x, 3.75, F + 0.55); g.add(pole);
+        for (const y of [3.1, 4.4]) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 20), M(0xd9d9d9, 0.3, 0.9)); cap.position.set(x, y, F + 0.55); g.add(cap); }
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff4d6 })); bulb.position.set(x, 4.62, F + 0.55); g.add(bulb);
+        bx(g, 0.08, 0.08, 0.35, M(0x2b2b2b, 0.4, 0.5), x, 3.7, F + 0.33);
+      }
+      // focos dorados sobre el escaparate
+      for (const x of [-3.6, -0.8, 2.6]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe3a3 })); l.position.set(x, 3.25, F + 0.32); g.add(l); }
+      // macetas en la acera de la tienda
+      for (const x of [-4.8, 4.8]) {
+        bx(g, 0.6, 0.6, 0.6, black, x, 0, F + 0.8);
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), M(0x2f6b3a, 0.9)); b.position.set(x, 0.95, F + 0.8); b.castShadow = true; g.add(b);
+      }
+      g.userData.anim = t => { poleTex.offset.y = -t * 0.35; };
+    },
     'Supermercado'(g) {
       bx(g, 12, 5, 12, M(0xe8e6e1, 0.8), 0, 0, -2);
       bx(g, 12.06, 1.3, 12.06, M(0x2f8f4e, 0.7), 0, 3.5, -2);
@@ -839,6 +904,43 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
     m.position.set(x, y, z); g.add(m); return m;
   }
+  // MUNDISTYLE: letrero negro con letras doradas con serifa y marco dorado
+  function goldSign(g, l1, l2, w, h, x, y, z) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w);
+    const k = c.getContext('2d'); k.fillStyle = '#14171b'; k.fillRect(0, 0, c.width, c.height);
+    k.strokeStyle = '#c9a24a'; k.lineWidth = 6; k.strokeRect(18, 14, c.width - 36, c.height - 28);
+    k.textAlign = 'center'; k.textBaseline = 'middle';
+    let fs = c.height * 0.5; k.font = 'bold ' + fs + 'px Georgia, "Times New Roman", serif';
+    while (k.measureText(l1).width > 900 && fs > 20) { fs -= 4; k.font = 'bold ' + fs + 'px Georgia, "Times New Roman", serif'; }
+    const gr = k.createLinearGradient(0, c.height * 0.2, 0, c.height * 0.65); gr.addColorStop(0, '#f3d98b'); gr.addColorStop(1, '#b8862f');
+    k.fillStyle = gr; k.fillText(l1, 512, c.height * 0.43);
+    k.font = 'bold ' + Math.round(c.height * 0.17) + 'px Georgia, serif'; k.fillStyle = '#e8d3a0';
+    k.fillText(l2, 512, c.height * 0.8);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+    m.position.set(x, y, z); g.add(m); return m;
+  }
+  function neonSign(g, text, w, h, x, y, z) {          // neón turquesa dentro del escaparate
+    const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w);
+    const k = c.getContext('2d'); k.clearRect(0, 0, c.width, c.height);
+    let fs = c.height * 0.8; k.font = 'italic bold ' + fs + 'px Arial, sans-serif';
+    while (k.measureText(text).width > 480 && fs > 12) { fs -= 2; k.font = 'italic bold ' + fs + 'px Arial, sans-serif'; }
+    k.textAlign = 'center'; k.textBaseline = 'middle'; k.shadowColor = 'rgba(60,240,255,.95)'; k.shadowBlur = c.height * 0.25;
+    k.fillStyle = '#7ff6ff'; k.fillText(text, 256, c.height / 2);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false }));
+    m.position.set(x, y, z); g.add(m); return m;
+  }
+  const poleTex = canvasTex(128, (k, s) => {
+    k.fillStyle = '#f4f4f4'; k.fillRect(0, 0, s, s);
+    const cols = ['#c8202a', '#f4f4f4', '#1f4fa0', '#f4f4f4'];
+    for (let i = -4; i < 8; i++) { k.fillStyle = cols[((i % 4) + 4) % 4]; k.beginPath();
+      k.moveTo(0, i * 32); k.lineTo(s, i * 32 - 64); k.lineTo(s, i * 32 - 32); k.lineTo(0, i * 32 + 32); k.fill(); }
+  }, 1, 2);
+  const poleMat = new THREE.MeshStandardMaterial({ map: poleTex, roughness: 0.25, emissive: 0x222222 });
+  const checkerTex = canvasTex(64, (k, s) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { k.fillStyle = (i + j) % 2 ? '#111' : '#eee'; k.fillRect(i * 16, j * 16, 16, 16); } }, 30, 1);
+  const checkerMat = new THREE.MeshStandardMaterial({ map: checkerTex, roughness: 0.6 });
+
   function label3D(g, text, w, h, x, y, z) {          // letras verdes "de neón": se ven igual de día y brillan de noche
     const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w);
     const k = c.getContext('2d'); k.clearRect(0, 0, c.width, c.height);
@@ -1150,6 +1252,10 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
       else if (a.trabajo && !jobs.some(e => e.id === a.trabajo.id)) h += note('Ya trabajas de ' + esc(a.trabajo.puesto) + '. Para cambiar, deja tu trabajo en "Mi cuenta".');
       else if (a.peticion && !jobs.some(e => e.id === a.peticion.id)) h += note('Ya tienes una solicitud pendiente (' + esc(a.peticion.puesto) + ').');
       else if (a.peticion) h += note('El ayuntamiento revisará tu solicitud.');
+      if (db && d.edificio === 'Peluquería') {
+        h += note('<b>Cambia de look:</b> cortes, tintes, ropa y complementos.');
+        if (ok) h += btns('<button type="button" class="primary" data-act="look">✂ Entrar en MUNDISTYLE</button>');
+      }
       if (db && d.edificio === 'Constructora') {
         h += note('<b>¿Quieres reformar tu casa?</b> Pide presupuesto a MUNDIOBRAS.');
         if (ok && a.solares.length) h += btns('<button type="button" class="primary" data-act="obra">Pedir obra o presupuesto</button>');
@@ -1193,6 +1299,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     tipMsg = '';
     if (act === 'login') { openModal(account.logged ? 'finish' : 'register'); return; }
     if (act === 'obra') { openModal('obra'); return; }
+    if (act === 'look') { openModal('look'); return; }
     if (act === 'buy') { confirming = id; renderTip(); return; }
     if (act === 'build') { confirming = 'b' + id; renderTip(); return; }
     if (act === 'cancel') { confirming = null; renderTip(); return; }
@@ -1299,7 +1406,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
   acct.addEventListener('click', e => { const b = e.target.closest('button'); if (b) openModal(b.dataset.open); });
 
   function openModal(mode) { modal.hidden = false; renderModal(mode); const f = modal.querySelector('input'); if (f) f.focus(); }
-  function closeModal() { modal.hidden = true; }
+  function closeModal() { modal.hidden = true; cerrarProbador(); }
   document.getElementById('modalClose').addEventListener('click', closeModal);
   modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
@@ -1310,7 +1417,111 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
   }[m] || m);
   const forgot = '<p class="note2">¿Has olvidado la contraseña? Escríbenos por Instagram a <b>@' + INSTAGRAM + '</b> y te damos una nueva.</p>';
 
+  // ---------- probador de MUNDISTYLE (peluquería y moda) ----------
+  let probador = null;
+  const LOOK_TABS = [['pelo', 'Pelo'], ['barba', 'Barba'], ['gafas', 'Gafas'], ['gorro', 'Gorro'], ['arriba', 'Arriba'], ['abajo', 'Abajo'], ['zapatos', 'Calzado'], ['piel', 'Piel']];
+  function cerrarProbador() {
+    if (!probador) return;
+    cancelAnimationFrame(probador.raf); if (probador.avatar) disposeAvatar(probador.avatar);
+    probador.renderer.dispose(); probador = null;
+  }
+  function abrirProbador(v, actual) {
+    cerrarProbador();
+    const primera = !actual, base = lookDe(v.instagram, actual), L = { ...base };
+    let tab = 'pelo';
+    modalBody.innerHTML =
+      '<p class="note2">' + (primera ? 'Tu <b>primer look es gratis</b>. Elige con calma: después, cada cambio se paga.' : 'Pagas solo lo que cambies. El dinero va a la caja del ayuntamiento.') + '</p>' +
+      '<div class="look-stage" id="lkStage"><span class="hint">Arrastra para girar</span></div>' +
+      '<div class="look-tabs" id="lkTabs">' + LOOK_TABS.map(([k, n]) => '<button type="button" data-tab="' + k + '">' + n + '</button>').join('') + '</div>' +
+      '<div id="lkPanel" style="display:grid;gap:10px"></div>' +
+      '<div class="look-total"><span>Total<br><span class="sub">Tienes ' + fmtNum(v.dinero) + '</span></span><b id="lkTotal">0</b></div>' +
+      '<p class="err" id="lkErr" hidden></p>' +
+      '<div class="look-btns"><button type="button" id="lkReset">Deshacer</button><button type="button" class="primary" id="lkPay">Pagar</button></div>';
+    const stage = document.getElementById('lkStage'), panel = document.getElementById('lkPanel');
+    const totalEl = document.getElementById('lkTotal'), pay = document.getElementById('lkPay'), err = document.getElementById('lkErr');
+    // escena del espejo
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.outputEncoding = THREE.sRGBEncoding;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95;
+    stage.prepend(r.domElement);
+    const sc = new THREE.Scene();
+    sc.add(new THREE.HemisphereLight(0xfff1dc, 0x3a3226, 0.9));
+    const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(2, 3, 4); sc.add(key);
+    const rim = new THREE.DirectionalLight(0xe8c877, 0.8); rim.position.set(-3, 2, -3); sc.add(rim);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(0.62, 40), new THREE.MeshStandardMaterial({ color: 0x2a241c, roughness: 0.7 }));
+    floor.rotation.x = -Math.PI / 2; sc.add(floor);
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+    const VIEW = { cuerpo: [new THREE.Vector3(0, 1.1, 4.1), new THREE.Vector3(0, 1.0, 0)], cabeza: [new THREE.Vector3(0, 1.68, 1.55), new THREE.Vector3(0, 1.66, 0)] };
+    const camLook = VIEW.cuerpo[1].clone(); cam.position.copy(VIEW.cuerpo[0]);
+    const pr = probador = { renderer: r, avatar: null, rotY: 0.5, drag: null, raf: 0 };
+    const rebuild = () => { if (pr.avatar) { sc.remove(pr.avatar); disposeAvatar(pr.avatar); } pr.avatar = buildAvatar(L); pr.avatar.rotation.y = pr.rotY; sc.add(pr.avatar); };
+    stage.addEventListener('pointerdown', e => { pr.drag = e.clientX; try { stage.setPointerCapture(e.pointerId); } catch (_) {} });
+    stage.addEventListener('pointermove', e => { if (pr.drag == null) return; pr.rotY += (e.clientX - pr.drag) * 0.012; pr.drag = e.clientX; });
+    const soltar = () => { pr.drag = null; };
+    stage.addEventListener('pointerup', soltar); stage.addEventListener('pointercancel', soltar);
+    let last = performance.now();
+    const loop = now => {
+      if (probador !== pr) return;
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+      const w = stage.clientWidth, h = stage.clientHeight;
+      if (r.domElement.width !== Math.round(w * r.getPixelRatio())) { r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+      if (pr.drag == null) pr.rotY += dt * 0.45;
+      if (pr.avatar) pr.avatar.rotation.y = pr.rotY;
+      const vw = ['pelo', 'barba', 'gafas', 'gorro'].includes(tab) ? VIEW.cabeza : VIEW.cuerpo, k = 1 - Math.pow(0.002, dt);
+      cam.position.lerp(vw[0], k); camLook.lerp(vw[1], k); cam.lookAt(camLook);
+      r.render(sc, cam);
+      pr.raf = requestAnimationFrame(loop);
+    };
+    function pintar() {
+      document.querySelectorAll('#lkTabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+      let h = '';
+      if (tab === 'piel') {
+        h = '<p class="look-sec">Tono de piel · gratis</p><div class="look-cols">' + SKIN.map((c, i) =>
+          '<button type="button" data-piel="' + i + '" aria-label="Tono ' + (i + 1) + '" aria-pressed="' + (L.piel === i) + '" style="background:#' + c.toString(16).padStart(6, '0') + '"></button>').join('') + '</div>';
+      } else {
+        const cat = LOOK[tab];
+        h = '<div class="look-ops">' + Object.entries(cat.op).map(([k, [nom, pre]]) =>
+          '<button type="button" data-op="' + k + '" aria-pressed="' + (L[tab] === k) + '">' + esc(nom) +
+          '<small>' + (!primera && base[tab] === k ? 'Lo llevas' : pre ? fmtNum(pre) : 'Gratis') + '</small></button>').join('') + '</div>';
+        const colKey = cat.color;
+        if (colKey && L[tab] !== 'nada' && L[tab] !== 'calvo') {
+          const pal = tab === 'pelo' ? COL_PELO : COL_ROPA;
+          h += '<p class="look-sec">' + (tab === 'pelo' ? 'Tinte · ' + fmtNum(TINTE) : 'Color') + '</p><div class="look-cols">' + pal.map(c =>
+            '<button type="button" data-col="' + c + '" aria-label="Color ' + c + '" aria-pressed="' + (L[colKey] === c) + '" style="background:' + c + '"></button>').join('') + '</div>';
+        }
+      }
+      panel.innerHTML = h;
+      const coste = precioLook(primera ? null : base, L), cambiado = JSON.stringify(L) !== JSON.stringify(base);
+      totalEl.textContent = primera ? 'Gratis' : fmtNum(coste);
+      pay.disabled = (!primera && !cambiado) || coste > v.dinero;
+      pay.textContent = primera ? 'Guardar mi look' : !cambiado ? 'Elige algo nuevo' : coste > v.dinero ? 'No te llega' : coste ? 'Pagar ' + fmtNum(coste) : 'Guardar';
+    }
+    document.getElementById('lkTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.tab; pintar(); });
+    panel.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.op) L[tab] = b.dataset.op;
+      else if (b.dataset.col) L[LOOK[tab].color] = b.dataset.col;
+      else if (b.dataset.piel) L.piel = Number(b.dataset.piel);
+      err.hidden = true; rebuild(); pintar();
+    });
+    document.getElementById('lkReset').addEventListener('click', () => { Object.assign(L, base); err.hidden = true; rebuild(); pintar(); });
+    pay.addEventListener('click', async () => {
+      pay.disabled = true; pay.textContent = 'Un momento…'; err.hidden = true;
+      const { data, error } = await db.rpc('cambiar_aspecto', { p_aspecto: L });
+      if (error) { err.textContent = error.message; err.hidden = false; pintar(); return; }
+      await cargarCuenta(); cargarPaseantes();
+      cerrarProbador();
+      modalBody.innerHTML = '<p><b>¡Look nuevo!</b> ' + (data && data.coste ? 'Has pagado ' + fmtNum(data.coste) + ' y te quedan ' + fmtNum(data.dinero) + '.' : 'Guardado gratis.') +
+        '</p><p class="note2">Tu vecino ya pasea por Mundiciudad con él.</p>' +
+        '<div class="look-btns"><button type="button" id="lkMore">Seguir probando</button><button type="button" class="primary" id="lkOk">Listo</button></div>';
+      document.getElementById('lkMore').addEventListener('click', () => renderModal('look'));
+      document.getElementById('lkOk').addEventListener('click', closeModal);
+    });
+    rebuild(); pintar(); pr.raf = requestAnimationFrame(loop);
+  }
+
   function renderModal(mode) {
+    if (mode !== 'look') cerrarProbador();
     modal.dataset.mode = mode;
     const a = account;
     if (mode === 'register' || mode === 'login' || mode === 'finish') {
@@ -1381,6 +1592,18 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
       });
       return;
     }
+    if (mode === 'look') {
+      modalTitle.textContent = 'MUNDISTYLE';
+      const v = a.vecino;
+      if (!v || v.estado !== 'verificado') { modalBody.innerHTML = '<p>Necesitas una cuenta verificada para cambiar de look.</p>'; return; }
+      modalBody.innerHTML = '<p class="note2">Preparando el espejo…</p>';
+      db.rpc('mi_aspecto').then(({ data, error }) => {
+        if (modal.dataset.mode !== 'look' || modal.hidden) return;
+        if (error) { modalBody.innerHTML = '<p class="err">' + esc(error.message) + '</p>'; return; }
+        abrirProbador(v, data || null);
+      });
+      return;
+    }
     if (mode === 'obra') {
       modalTitle.textContent = 'Pedir obra a MUNDIOBRAS';
       if (!a.solares || !a.solares.length) { modalBody.innerHTML = '<p>Necesitas tener un solar para pedir una obra.</p>'; return; }
@@ -1426,6 +1649,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
           a.peticion ? 'Has pedido ' + esc(a.peticion.puesto) + ' (' + esc(a.peticion.edificio) + ')<br><span class="sub">Pendiente de que el ayuntamiento acepte</span>' : 'Sin trabajo') + '</dd></dl>' +
         (a.solares.length ? '<p>Toca tu solar para construir en él.</p>' : '<p>Toca un solar con el cartel rojo para comprarlo.</p>') +
         (!a.trabajo && !a.peticion ? '<p>Toca un edificio público (hospital, panadería, supermercado o centro comercial) para pedir trabajo.</p>' : '') +
+        '<p class="note2">✂ Cambia el pelo y la ropa de tu vecino en la peluquería <b>MUNDISTYLE</b>.</p>' +
         (a.trabajo ? '<button type="button" id="quitJob">Dejar mi trabajo</button>' : '') +
         (a.peticion ? '<button type="button" id="cancelReq">Cancelar solicitud</button>' : '') +
         '<div id="misObras"></div>' +
@@ -1465,20 +1689,110 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
   const nearest = (v, arr) => arr.reduce((b, a) => Math.abs(a - v) < Math.abs(b - v) ? a : b, arr[0]);
   const hashStr = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   const SKIN = [0xf1c9a5, 0xe0ac86, 0xc68c64, 0x9a6440, 0x6e4529];
-  const SHIRT = [0xc8372a, 0x2f6fb0, 0x2f8f5a, 0xf2b705, 0xeeeeee, 0x7a4ab0, 0xe3762b, 0x1f2a3a, 0xd94f8a, 0x48a6a8];
-  const PANTS = [0x2b3a55, 0x3a3a3a, 0x6b5a45, 0x1d1d1d, 0x4f6a8a, 0x8a7a5a];
-  const HAIR = [0x1d1510, 0x3b2616, 0x6b4423, 0xb9894a, 0x8a8a8a, 0x2a1a10];
-  const pGeo = {
-    leg: new THREE.BoxGeometry(0.15, 0.82, 0.17).translate(0, -0.41, 0),
-    shoe: new THREE.BoxGeometry(0.16, 0.08, 0.27).translate(0, -0.82, 0.04),
-    body: new THREE.BoxGeometry(0.42, 0.62, 0.24),
-    arm: new THREE.BoxGeometry(0.1, 0.58, 0.11).translate(0, -0.29, 0),
-    head: new THREE.SphereGeometry(0.135, 14, 10),
-    hair: new THREE.SphereGeometry(0.145, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)
+  // Catálogo de MUNDISTYLE: los mismos precios que comprueba la base de datos (009_peluqueria_look.sql)
+  const LOOK = {
+    pelo: { nombre: 'Peinado', color: 'colorPelo', op: { calvo: ['Calvo', 60], rapado: ['Rapado', 80], corto: ['Corto', 120], tupe: ['Tupé', 180], largo: ['Melena', 200], coleta: ['Coleta', 180], mono: ['Moño', 200], rizos: ['Rizos', 250], cresta: ['Cresta', 300] } },
+    barba: { nombre: 'Barba', op: { nada: ['Afeitado', 40], perilla: ['Perilla', 80], barba: ['Barba', 120] } },
+    gafas: { nombre: 'Gafas', op: { nada: ['Sin gafas', 0], ver: ['De ver', 120], sol: ['De sol', 150] } },
+    gorro: { nombre: 'Gorro', color: 'colorGorro', op: { nada: ['Nada', 0], gorra: ['Gorra', 100], lana: ['Gorro de lana', 120], sombrero: ['Sombrero', 250] } },
+    arriba: { nombre: 'Parte de arriba', color: 'colorArriba', op: { tirantes: ['Tirantes', 120], camiseta: ['Camiseta', 150], camisa: ['Camisa', 300], sudadera: ['Sudadera', 350], chaqueta: ['Chaqueta', 600], traje: ['Traje', 1200] } },
+    abajo: { nombre: 'Parte de abajo', color: 'colorAbajo', op: { cortos: ['Pantalón corto', 120], falda: ['Falda', 200], chandal: ['Chándal', 220], vaqueros: ['Vaqueros', 280] } },
+    zapatos: { nombre: 'Calzado', color: 'colorZapatos', op: { zapatillas: ['Zapatillas', 200], botas: ['Botas', 300], zapatos: ['Zapatos', 350] } }
   };
-  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.6 });
+  const TINTE = 120;
+  const COL_PELO = ['#1d1510', '#3b2616', '#6b4423', '#c9a05a', '#e8d9a8', '#a8442a', '#9a9a9a', '#f0f0f0', '#2f6fd0', '#e05aa0', '#3aa860', '#7a4ab0'];
+  const COL_ROPA = ['#f4f4f4', '#1d1d1d', '#8a8f96', '#c8372a', '#e3762b', '#f2b705', '#2f8f5a', '#48a6a8', '#2f6fb0', '#1f2a3a', '#7a4ab0', '#d94f8a', '#6b4a2f', '#c9b48a', '#4f6a8a', '#6b7a3a'];
+  function lookPorDefecto(name) {
+    const h = hashStr(name), p = (arr, k) => arr[(h >>> k) % arr.length];
+    return { piel: (h >>> 13) % 5, pelo: p(['corto', 'rapado', 'tupe', 'largo', 'coleta', 'rizos', 'mono'], 3), colorPelo: p(COL_PELO.slice(0, 7), 17),
+      barba: 'nada', gafas: (h >>> 23) % 5 === 0 ? 'ver' : 'nada', gorro: 'nada', colorGorro: '#1d1d1d',
+      arriba: p(['camiseta', 'sudadera', 'camisa', 'camiseta'], 5), colorArriba: p(COL_ROPA, 7),
+      abajo: p(['vaqueros', 'chandal', 'vaqueros', 'cortos'], 11), colorAbajo: p(['#2b3a55', '#3a3a3a', '#4f6a8a', '#1d1d1d', '#6b4a2f'], 19),
+      zapatos: p(['zapatillas', 'zapatillas', 'botas', 'zapatos'], 21), colorZapatos: p(['#f4f4f4', '#1d1d1d', '#6b4a2f', '#c8372a'], 25) };
+  }
+  const lookDe = (name, asp) => ({ ...lookPorDefecto(name), ...(asp || {}) });
+  function precioLook(a, n) {
+    if (!a) return 0;
+    let t = 0;
+    for (const k of Object.keys(LOOK)) {
+      const col = k === 'pelo' ? null : LOOK[k].color;
+      if (a[k] !== n[k] || (col && n[k] !== 'nada' && a[col] !== n[col])) t += LOOK[k].op[n[k]][1];
+    }
+    if (n.pelo !== 'calvo' && a.colorPelo !== n.colorPelo) t += TINTE;
+    return t;
+  }
+  const hexN = s => parseInt(String(s).slice(1), 16) || 0;
   const pMats = {};
-  const pMat = c => pMats[c] || (pMats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
+  const pMat = (c, r = 0.85) => pMats[c + '|' + r] || (pMats[c + '|' + r] = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).convertSRGBToLinear(), roughness: r }));
+  function buildAvatar(L) {
+    const g = new THREE.Group();
+    const skin = pMat(SKIN[L.piel] != null ? SKIN[L.piel] : SKIN[0]), top = pMat(hexN(L.colorArriba)), bot = pMat(hexN(L.colorAbajo), 0.9);
+    const shoe = pMat(hexN(L.colorZapatos), L.zapatos === 'zapatos' ? 0.3 : 0.7), hair = pMat(hexN(L.colorPelo), 0.75), hat = pMat(hexN(L.colorGorro));
+    const white = pMat(0xf2f2f2), dark = pMat(0x121212, 0.3);
+    const B = (p, w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+    const S = (p, r, m, x, y, z, th = Math.PI) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 10, 0, Math.PI * 2, 0, th), m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+    const C = (p, rt, rb, h, m, x, y, z) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 18), m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+    // piernas y calzado
+    const legs = [-0.1, 0.1].map(x => {
+      const l = new THREE.Group(); l.position.set(x, 0.9, 0); g.add(l);
+      if (L.abajo === 'cortos') { B(l, 0.155, 0.34, 0.175, bot, 0, -0.17, 0); B(l, 0.12, 0.5, 0.14, skin, 0, -0.6, 0); }
+      else if (L.abajo === 'falda') B(l, 0.12, 0.82, 0.14, skin, 0, -0.41, 0);
+      else B(l, 0.15, 0.82, 0.17, bot, 0, -0.41, 0);
+      if (L.abajo === 'chandal') B(l, 0.02, 0.78, 0.05, white, Math.sign(x) * 0.077, -0.41, 0);
+      if (L.zapatos === 'botas') { B(l, 0.17, 0.3, 0.2, shoe, 0, -0.74, 0.01); B(l, 0.17, 0.1, 0.12, shoe, 0, -0.84, 0.13); }
+      else if (L.zapatos === 'zapatos') B(l, 0.15, 0.09, 0.28, shoe, 0, -0.845, 0.05);
+      else { B(l, 0.16, 0.09, 0.27, shoe, 0, -0.83, 0.04); B(l, 0.165, 0.035, 0.28, white, 0, -0.88, 0.04); }
+      return l;
+    });
+    if (L.abajo === 'falda') C(g, 0.2, 0.29, 0.42, bot, 0, 0.78, 0);
+    // tronco
+    if (L.arriba === 'tirantes') { B(g, 0.38, 0.56, 0.22, top, 0, 1.2, 0); B(g, 0.42, 0.1, 0.22, skin, 0, 1.5, 0); }
+    else B(g, 0.42, 0.62, 0.24, top, 0, 1.22, 0);
+    B(g, 0.43, 0.06, 0.25, bot, 0, 0.92, 0);   // cintura
+    if (L.arriba === 'camisa') { B(g, 0.22, 0.05, 0.06, top, 0, 1.53, 0.1); B(g, 0.015, 0.55, 0.01, white, 0, 1.24, 0.122); }
+    if (L.arriba === 'sudadera') { B(g, 0.34, 0.16, 0.12, top, 0, 1.5, -0.16); B(g, 0.26, 0.14, 0.012, pMat(hexN(L.colorArriba), 0.95), 0, 1.06, 0.124); B(g, 0.01, 0.12, 0.01, white, -0.04, 1.44, 0.125); B(g, 0.01, 0.12, 0.01, white, 0.04, 1.44, 0.125); }
+    if (L.arriba === 'chaqueta' || L.arriba === 'traje') {
+      B(g, 0.13, 0.6, 0.012, white, 0, 1.23, 0.122);
+      B(g, 0.06, 0.3, 0.014, top, -0.075, 1.38, 0.125).rotation.z = -0.25; B(g, 0.06, 0.3, 0.014, top, 0.075, 1.38, 0.125).rotation.z = 0.25;
+      if (L.arriba === 'traje') B(g, 0.05, 0.38, 0.014, pMat(0x9a1c28), 0, 1.3, 0.13);
+    }
+    // brazos
+    const arms = [-0.27, 0.27].map(x => {
+      const a = new THREE.Group(); a.position.set(x, 1.5, 0); g.add(a);
+      if (L.arriba === 'tirantes') B(a, 0.09, 0.58, 0.1, skin, 0, -0.29, 0);
+      else if (L.arriba === 'camiseta') { B(a, 0.11, 0.22, 0.12, top, 0, -0.11, 0); B(a, 0.085, 0.38, 0.095, skin, 0, -0.41, 0); }
+      else B(a, 0.1, 0.58, 0.11, top, 0, -0.29, 0);
+      S(a, 0.06, skin, 0, -0.6, 0);
+      return a;
+    });
+    // cabeza y cara
+    B(g, 0.1, 0.08, 0.1, skin, 0, 1.56, 0);
+    S(g, 0.135, skin, 0, 1.7, 0);
+    for (const x of [-0.045, 0.045]) S(g, 0.017, dark, x, 1.72, 0.124);
+    const cap = (r = 0.145, th = 0.42) => S(g, r, hair, 0, 1.7, -0.005, Math.PI * th);
+    const back = () => B(g, 0.25, 0.17, 0.08, hair, 0, 1.66, -0.1);
+    switch (L.pelo) {
+      case 'rapado': cap(0.139, 0.4); break;
+      case 'corto': cap(); back(); break;
+      case 'tupe': cap(); back(); B(g, 0.2, 0.09, 0.15, hair, 0, 1.84, 0.07).rotation.x = -0.35; break;
+      case 'largo': cap(); B(g, 0.29, 0.42, 0.08, hair, 0, 1.53, -0.11); for (const x of [-0.135, 0.135]) B(g, 0.04, 0.3, 0.13, hair, x, 1.6, -0.02); break;
+      case 'coleta': cap(); back(); S(g, 0.05, hair, 0, 1.72, -0.16); C(g, 0.035, 0.015, 0.3, hair, 0, 1.56, -0.19); break;
+      case 'mono': cap(); back(); S(g, 0.075, hair, 0, 1.85, -0.07); break;
+      case 'rizos': for (let i = 0; i < 16; i++) { const a = i * 2.4, e = 0.25 + (i % 4) * 0.28;
+        S(g, 0.058, hair, Math.cos(a) * Math.cos(e) * 0.13, 1.7 + Math.sin(e) * 0.13, Math.sin(a) * Math.cos(e) * 0.13 - 0.03); } break;
+      case 'cresta': cap(0.138, 0.38); B(g, 0.045, 0.15, 0.27, hair, 0, 1.86, -0.01); break;
+    }
+    if (L.barba === 'perilla') B(g, 0.06, 0.07, 0.04, hair, 0, 1.6, 0.115);
+    if (L.barba === 'barba') { B(g, 0.23, 0.11, 0.1, hair, 0, 1.62, 0.075); B(g, 0.1, 0.025, 0.02, hair, 0, 1.668, 0.13); }
+    if (L.gafas === 'sol') B(g, 0.21, 0.05, 0.02, dark, 0, 1.72, 0.135);
+    if (L.gafas === 'ver') { for (const x of [-0.047, 0.047]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 6, 16), dark); r.position.set(x, 1.72, 0.138); g.add(r); } B(g, 0.03, 0.008, 0.008, dark, 0, 1.725, 0.14); }
+    if (L.gorro === 'gorra') { S(g, 0.152, hat, 0, 1.71, 0, Math.PI * 0.45); B(g, 0.2, 0.02, 0.13, hat, 0, 1.765, 0.16); }
+    if (L.gorro === 'lana') { S(g, 0.155, hat, 0, 1.7, 0, Math.PI * 0.5).scale.y = 1.2; S(g, 0.045, white, 0, 1.9, 0); }
+    if (L.gorro === 'sombrero') { C(g, 0.27, 0.27, 0.02, hat, 0, 1.79, 0); C(g, 0.13, 0.145, 0.15, hat, 0, 1.87, 0); C(g, 0.146, 0.146, 0.03, dark, 0, 1.82, 0); }
+    g.userData = { legs, arms };
+    return g;
+  }
+  function disposeAvatar(a) { a.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   function nameTag(name) {
     const tex = canvasTex(256, (g, s) => {
       g.clearRect(0, 0, s, s);
@@ -1493,25 +1807,24 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     });
     tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-    sp.scale.set(2.2, 2.2, 1); sp.position.y = 2.2; return sp;
+    sp.scale.set(1.6, 1.6, 1); sp.position.y = 2.25; return sp;
   }
-  function makePerson(name) {
-    const h = hashStr(name), pick = (arr, k) => arr[(h >>> k) % arr.length];
+  function setLook(pe, asp) {
+    const u = pe.userData, key = JSON.stringify(asp || null);
+    if (u.lookKey === key) return;
+    u.lookKey = key;
+    if (u.avatar) { pe.remove(u.avatar); disposeAvatar(u.avatar); }
+    u.avatar = buildAvatar(lookDe(u.name, asp)); pe.add(u.avatar);
+    u.legs = u.avatar.userData.legs; u.arms = u.avatar.userData.arms;
+  }
+  function makePerson(name, asp) {
+    const h = hashStr(name);
     const g = new THREE.Group();
-    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
-    const pants = pMat(pick(PANTS, 3)), shirt = pMat(pick(SHIRT, 7)), skin = pMat(pick(SKIN, 13)), hair = pMat(pick(HAIR, 17));
-    const legs = [-0.1, 0.1].map(x => { const l = new THREE.Group(); l.position.set(x, 0.92, 0); g.add(l);
-      const a = new THREE.Mesh(pGeo.leg, pants), b = new THREE.Mesh(pGeo.shoe, shoeMat); a.castShadow = b.castShadow = true; l.add(a, b); return l; });
-    add(pGeo.body, shirt, 0, 1.22, 0);
-    const arms = [-0.27, 0.27].map(x => { const a = new THREE.Group(); a.position.set(x, 1.5, 0); g.add(a);
-      const m = new THREE.Mesh(pGeo.arm, shirt); m.castShadow = true; a.add(m);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), skin); hand.position.y = -0.6; a.add(hand); return a; });
-    add(pGeo.head, skin, 0, 1.68, 0);
-    add(pGeo.hair, hair, 0, 1.7, -0.01);
     const tag = nameTag(name); g.add(tag);
     const s = 0.94 + ((h >>> 21) % 12) / 100; g.scale.setScalar(s);
-    g.userData = { name, legs, arms, tag, speed: 1.25 + ((h >>> 9) % 40) / 100, phase: (h % 100) / 10, route: [], seg: 0, segT: 0,
+    g.userData = { name, tag, speed: 1.25 + ((h >>> 9) % 40) / 100, phase: (h % 100) / 10, route: [], seg: 0, segT: 0,
       state: 'casa', wait: 0, off: ((h >>> 5) % 7 - 3) * 0.12 };
+    setLook(g, asp);
     scene.add(g); return g;
   }
   // Punto de la puerta de una parcela y su punto en la acera
@@ -1557,11 +1870,14 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     u.tienda = list[Math.floor(Math.random() * list.length)];
     planear(pe, casaDe(u.name), puerta(u.tienda), 'tienda');
   }
-  function syncPeatones(names) {
-    const want = new Set(names.slice(0, 60));
-    for (const [n, pe] of peatones) if (!want.has(n)) { scene.remove(pe); peatones.delete(n); }
-    for (const n of want) if (!peatones.has(n)) {
-      const pe = makePerson(n); peatones.set(n, pe);
+  // lista: [{ instagram, aspecto }] (o solo los @)
+  function syncPeatones(lista) {
+    const rows = lista.slice(0, 60).map(r => typeof r === 'string' ? { instagram: r, aspecto: null } : r).filter(r => r && r.instagram);
+    const want = new Map(rows.map(r => [r.instagram, r.aspecto || null]));
+    for (const [n, pe] of peatones) if (!want.has(n)) { scene.remove(pe); disposeAvatar(pe.userData.avatar); peatones.delete(n); }
+    for (const [n, asp] of want) if (peatones.has(n)) setLook(peatones.get(n), asp);
+    for (const [n, asp] of want) if (!peatones.has(n)) {
+      const pe = makePerson(n, asp); peatones.set(n, pe);
       // empiezan repartidos: unos en casa, otros ya por la calle
       if (Math.random() < 0.7 && tiendas().length) {
         salir(pe);
@@ -1621,7 +1937,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     if (!db || window.__freeze) return;
     let names = null;
     const r = await db.rpc('paseantes');
-    if (!r.error && r.data) names = r.data.map(x => typeof x === 'string' ? x : x.instagram);
+    if (!r.error && r.data) names = r.data;
     else {   // si aún no está la función nueva, usamos el ranking sin la cuenta de la ciudad
       const k = await db.rpc('ranking');
       if (!k.error && k.data) names = k.data.map(x => x.instagram).filter(n => n !== INSTAGRAM);
@@ -1693,7 +2009,8 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     setCycling: v => { cycling = v; },
     setAccount: a => { account = a; renderAcct(); },
     getAccount: () => account,
-    setPeatones: syncPeatones, peatones
+    setPeatones: syncPeatones, peatones,
+    probador: (v, asp) => { modal.hidden = false; modal.dataset.mode = 'look'; modalTitle.textContent = 'MUNDISTYLE'; abrirProbador(v, asp); }
   };
   if (!window.__manual) requestAnimationFrame(frame);
 })();
