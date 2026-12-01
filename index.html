@@ -86,11 +86,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
 
 <div class="ui" id="ui">
   <header class="card brand">
-    <div class="eyebrow">Mundiciudad · Zona Barrio</div>
-    <h1>Barrio vacío</h1>
+    <h1>Mundiciudad</h1>
     <div class="stats">
       <div class="sale"><b>16</b><span>solares en venta</span></div>
-      <div><b>9–24</b><span>parcelas</span></div>
       <div><b>3.500–6.000</b><span>según ubicación</span></div>
     </div>
   </header>
@@ -107,12 +105,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
       <input id="hour" type="range" min="0" max="24" step="0.05" value="16.5">
     </div>
     <div class="row">
-      <div class="seg" id="camSeg" role="group" aria-label="Cámara">
-        <button type="button" data-cam="orbita" aria-pressed="true">Órbita</button>
-        <button type="button" data-cam="dron" aria-pressed="false">Dron</button>
-        <button type="button" data-cam="pie" aria-pressed="false">A pie</button>
-        <button type="button" data-cam="libre" aria-pressed="false">Libre</button>
-      </div>
       <div class="seg" id="fmtSeg" role="group" aria-label="Formato">
         <button type="button" data-fmt="full" aria-pressed="true">Pantalla</button>
         <button type="button" data-fmt="reel" aria-pressed="false">Reel 9:16</button>
@@ -554,20 +546,19 @@ button:focus-visible, input:focus-visible { outline: 2px solid #ffb4a6; outline-
   const clockTime = document.getElementById('clockTime'), clockLabel = document.getElementById('clockLabel');
   const hourInput = document.getElementById('hour'), playBtn = document.getElementById('play');
   const ui = document.getElementById('ui'), toast = document.getElementById('toast'), tip = document.getElementById('tip');
-  let hour = 16.5, cycling = !reduced, camMode = reduced ? 'libre' : 'orbita', fmt = 'full';
+  let hour = 16.5, cycling = !reduced, camMode = 'libre', fmt = 'full';
   const DAY_SECONDS = 180;
   playBtn.textContent = cycling ? 'Pausar ciclo' : 'Reanudar ciclo';
   playBtn.addEventListener('click', () => { cycling = !cycling; playBtn.textContent = cycling ? 'Pausar ciclo' : 'Reanudar ciclo'; });
   hourInput.addEventListener('input', () => { hour = parseFloat(hourInput.value); setHour(hour); });
 
   function pressSeg(seg, attr, val) { seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === val))); }
-  const camSeg = document.getElementById('camSeg'), fmtSeg = document.getElementById('fmtSeg');
+  const fmtSeg = document.getElementById('fmtSeg');
   function setCam(m) {
-    camMode = m; pressSeg(camSeg, 'cam', m);
+    camMode = m;
     controls.enabled = m === 'libre';
     if (m === 'libre') { controls.target.set(0, 0, 0); controls.update(); }
   }
-  camSeg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setCam(b.dataset.cam); });
   fmtSeg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fmt = b.dataset.fmt; pressSeg(fmtSeg, 'fmt', fmt); resize(); });
   setCam(camMode);
 
