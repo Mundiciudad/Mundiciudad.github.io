@@ -747,8 +747,17 @@ button:disabled { opacity: .6; cursor: default; }
     enVenta.textContent = plots.filter(p => !p.userData.dueno).length;
     if (selected) renderTip();
   }
+  // Si la cuenta de esta sesión se ha borrado (p. ej. una solicitud rechazada), cerramos la sesión.
+  let sesionComprobada = false;
+  async function comprobarSesion() {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) return;
+    const { error } = await db.auth.getUser();
+    if (error) await db.auth.signOut({ scope: 'local' });
+  }
   async function cargarCuenta() {
     if (!db) return;
+    if (!sesionComprobada) { sesionComprobada = true; await comprobarSesion(); }
     const { data } = await db.rpc('yo');
     account = data || { logged: false, admin: false, vecino: null, solares: [], max_solares: 1 };
     renderAcct();
@@ -799,7 +808,8 @@ button:disabled { opacity: .6; cursor: default; }
         '<p class="err" id="fErr" hidden></p>' +
         '<button type="submit" class="primary">' + (reg ? 'Crear cuenta' : fin ? 'Obtener mi código' : 'Entrar') + '</button></form>' +
         (reg ? '<p>¿Ya tienes cuenta? <button type="button" class="link" data-mode="login">Entrar</button></p>' : '') +
-        (mode === 'login' ? '<p>¿Aún no eres vecino? <button type="button" class="link" data-mode="register">Crear cuenta</button></p>' + forgot : '');
+        (mode === 'login' ? '<p>¿Aún no eres vecino? <button type="button" class="link" data-mode="register">Crear cuenta</button></p>' + forgot : '') +
+        (fin ? '<p>¿No es tu cuenta? <button type="button" class="link" id="finOut">Salir</button></p>' : '');
       const form = document.getElementById('authForm'), err = document.getElementById('fErr');
       form.addEventListener('submit', async ev => {
         ev.preventDefault();
@@ -821,12 +831,19 @@ button:disabled { opacity: .6; cursor: default; }
         }
         if (reg || fin) {
           const r = await db.rpc('registrar', { p_instagram: ig });
+          if (r.error && /vecinos_id_fkey|foreign key/i.test(r.error.message)) {
+            await db.auth.signOut({ scope: 'local' }); await cargarCuenta();
+            renderModal('register');
+            const e3 = document.getElementById('fErr'); e3.textContent = 'Tu sesión anterior ya no era válida. Crea la cuenta de nuevo.'; e3.hidden = false; return;
+          }
           if (r.error) { await cargarCuenta(); renderModal('finish'); const e2 = document.getElementById('fErr'); e2.textContent = r.error.message; e2.hidden = false; return; }
         }
         await cargarCuenta();
         renderModal(account.vecino ? 'account' : 'finish');
       });
       modalBody.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => openModal(b.dataset.mode)));
+      const fo = document.getElementById('finOut');
+      if (fo) fo.addEventListener('click', async () => { await db.auth.signOut({ scope: 'local' }); await cargarCuenta(); renderModal('register'); });
       return;
     }
     // mode === 'account'
