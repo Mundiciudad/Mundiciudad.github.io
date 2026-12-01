@@ -1453,10 +1453,182 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
 
   if (db) {
     db.auth.onAuthStateChange(() => { setTimeout(cargarCuenta, 0); });
-    cargarCuenta(); cargarMapa();
+    cargarCuenta(); cargarMapa().then(cargarPaseantes);
     db.channel('parcelas').on('postgres_changes', { event: '*', schema: 'public', table: 'parcelas' }, () => cargarMapa()).subscribe();
     setInterval(() => { cargarMapa(); if (account.logged) cargarCuenta(); }, 30000);
   }
+
+  // ---------- vecinos paseando: de su casa a una tienda y vuelta ----------
+  // Andan por el borde interior de las aceras (las farolas y árboles van por el centro) y cruzan en las esquinas.
+  const LANE_X = [...new Set(BLOCKS.flatMap(B => [B.x - 15.1, B.x + 15.1]))].sort((a, b) => a - b);
+  const LANE_Z = [-45.6, -7.4, 7.4, 45.6];
+  const nearest = (v, arr) => arr.reduce((b, a) => Math.abs(a - v) < Math.abs(b - v) ? a : b, arr[0]);
+  const hashStr = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const SKIN = [0xf1c9a5, 0xe0ac86, 0xc68c64, 0x9a6440, 0x6e4529];
+  const SHIRT = [0xc8372a, 0x2f6fb0, 0x2f8f5a, 0xf2b705, 0xeeeeee, 0x7a4ab0, 0xe3762b, 0x1f2a3a, 0xd94f8a, 0x48a6a8];
+  const PANTS = [0x2b3a55, 0x3a3a3a, 0x6b5a45, 0x1d1d1d, 0x4f6a8a, 0x8a7a5a];
+  const HAIR = [0x1d1510, 0x3b2616, 0x6b4423, 0xb9894a, 0x8a8a8a, 0x2a1a10];
+  const pGeo = {
+    leg: new THREE.BoxGeometry(0.15, 0.82, 0.17).translate(0, -0.41, 0),
+    shoe: new THREE.BoxGeometry(0.16, 0.08, 0.27).translate(0, -0.82, 0.04),
+    body: new THREE.BoxGeometry(0.42, 0.62, 0.24),
+    arm: new THREE.BoxGeometry(0.1, 0.58, 0.11).translate(0, -0.29, 0),
+    head: new THREE.SphereGeometry(0.135, 14, 10),
+    hair: new THREE.SphereGeometry(0.145, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)
+  };
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.6 });
+  const pMats = {};
+  const pMat = c => pMats[c] || (pMats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
+  function nameTag(name) {
+    const tex = canvasTex(256, (g, s) => {
+      g.clearRect(0, 0, s, s);
+      let fs = 44; g.font = 'bold ' + fs + 'px Arial';
+      const label = '@' + name;
+      while (g.measureText(label).width > s - 30 && fs > 18) { fs -= 2; g.font = 'bold ' + fs + 'px Arial'; }
+      const w = g.measureText(label).width + 28;
+      g.fillStyle = 'rgba(20,24,30,.78)'; g.beginPath();
+      if (g.roundRect) g.roundRect((s - w) / 2, s / 2 - 30, w, 60, 30); else g.rect((s - w) / 2, s / 2 - 30, w, 60);
+      g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, s / 2, s / 2 + 2);
+    });
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    sp.scale.set(2.2, 2.2, 1); sp.position.y = 2.2; return sp;
+  }
+  function makePerson(name) {
+    const h = hashStr(name), pick = (arr, k) => arr[(h >>> k) % arr.length];
+    const g = new THREE.Group();
+    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+    const pants = pMat(pick(PANTS, 3)), shirt = pMat(pick(SHIRT, 7)), skin = pMat(pick(SKIN, 13)), hair = pMat(pick(HAIR, 17));
+    const legs = [-0.1, 0.1].map(x => { const l = new THREE.Group(); l.position.set(x, 0.92, 0); g.add(l);
+      const a = new THREE.Mesh(pGeo.leg, pants), b = new THREE.Mesh(pGeo.shoe, shoeMat); a.castShadow = b.castShadow = true; l.add(a, b); return l; });
+    add(pGeo.body, shirt, 0, 1.22, 0);
+    const arms = [-0.27, 0.27].map(x => { const a = new THREE.Group(); a.position.set(x, 1.5, 0); g.add(a);
+      const m = new THREE.Mesh(pGeo.arm, shirt); m.castShadow = true; a.add(m);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), skin); hand.position.y = -0.6; a.add(hand); return a; });
+    add(pGeo.head, skin, 0, 1.68, 0);
+    add(pGeo.hair, hair, 0, 1.7, -0.01);
+    const tag = nameTag(name); g.add(tag);
+    const s = 0.94 + ((h >>> 21) % 12) / 100; g.scale.setScalar(s);
+    g.userData = { name, legs, arms, tag, speed: 1.25 + ((h >>> 9) % 40) / 100, phase: (h % 100) / 10, route: [], seg: 0, segT: 0,
+      state: 'casa', wait: 0, off: ((h >>> 5) % 7 - 3) * 0.12 };
+    scene.add(g); return g;
+  }
+  // Punto de la puerta de una parcela y su punto en la acera
+  function puerta(p) {
+    const d = p.userData, z = d.cz + d.face * 8.7;
+    return { door: { x: d.cx, z }, lane: { x: d.cx, z: nearest(z, LANE_Z) } };
+  }
+  const FUERA = { door: { x: -150, z: -7.4 }, lane: { x: -150, z: -7.4 } };   // quien no tiene solar llega desde fuera
+  function casaDe(name) {
+    const p = plots.filter(x => x.userData.dueno === name && x.userData.tipo !== 'publico' && !x.userData.anexoDe)
+      .sort((a, b) => a.userData.id - b.userData.id)[0];
+    if (!p) return { ...FUERA, vacio: false, plot: null };
+    const pt = puerta(p);
+    return { ...pt, plot: p, vacio: p.userData.construccion === 'solar' };
+  }
+  function tiendas() {
+    const pub = plots.filter(p => p.userData.tipo === 'publico' && !p.userData.anexoDe && p.userData.edificio);
+    const t = pub.filter(p => !['Hospital', 'Constructora'].includes(p.userData.edificio));
+    return t.length ? t : pub;
+  }
+  // Ruta por las aceras: por la línea de la salida, una línea vertical y la línea de la llegada
+  function ruta(A, B) {
+    const pts = [A.door, A.lane];
+    if (Math.abs(A.lane.z - B.lane.z) > 0.01) {
+      let best = LANE_X[0], bc = Infinity;
+      for (const n of LANE_X) { const c = Math.abs(A.lane.x - n) + Math.abs(n - B.lane.x) + Math.random() * 3; if (c < bc) { bc = c; best = n; } }
+      pts.push({ x: best, z: A.lane.z }, { x: best, z: B.lane.z });
+    }
+    pts.push(B.lane, B.door);
+    return pts;
+  }
+  const peatones = new Map();
+  const esNoche = () => hour < 7.5 || hour > 22.5;
+  function planear(pe, desde, hacia, estadoFinal) {
+    const u = pe.userData;
+    u.route = ruta(desde, hacia).map(q => ({ x: q.x + u.off, z: q.z + u.off }));
+    u.seg = 0; u.segT = 0; u.state = 'anda'; u.next = estadoFinal; u.dest = hacia; u.desde = desde;
+    pe.visible = true;
+  }
+  function salir(pe) {
+    const u = pe.userData, list = tiendas();
+    if (!list.length) { u.wait = 10; return; }
+    u.tienda = list[Math.floor(Math.random() * list.length)];
+    planear(pe, casaDe(u.name), puerta(u.tienda), 'tienda');
+  }
+  function syncPeatones(names) {
+    const want = new Set(names.slice(0, 60));
+    for (const [n, pe] of peatones) if (!want.has(n)) { scene.remove(pe); peatones.delete(n); }
+    for (const n of want) if (!peatones.has(n)) {
+      const pe = makePerson(n); peatones.set(n, pe);
+      // empiezan repartidos: unos en casa, otros ya por la calle
+      if (Math.random() < 0.7 && tiendas().length) {
+        salir(pe);
+        const u = pe.userData;
+        if (Math.random() < 0.5) { const back = u.tienda; planear(pe, puerta(back), casaDe(n), 'casa'); }
+        u.seg = Math.floor(Math.random() * (u.route.length - 1)); u.segT = Math.random();
+      } else { pe.visible = false; pe.userData.state = 'casa'; pe.userData.wait = 2 + Math.random() * 10; }
+    }
+  }
+  const tmpV = new THREE.Vector3();
+  function stepPeatones(dt, tt) {
+    for (const pe of peatones.values()) {
+      const u = pe.userData;
+      if (u.state === 'casa' || u.state === 'tienda') {
+        u.wait -= dt;
+        // en un solar sin construir se quedan de pie en su terreno
+        if (u.state === 'casa') { const c = casaDe(u.name); pe.visible = c.vacio;
+          if (c.vacio) { pe.position.set(c.plot.userData.cx + u.off * 4, 0.19, c.plot.userData.cz + u.off * 4); u.legs.forEach(l => l.rotation.x = 0); u.arms.forEach(a => a.rotation.x = 0); } }
+        if (u.wait <= 0) {
+          if (u.state === 'tienda') planear(pe, puerta(u.tienda), casaDe(u.name), 'casa');
+          else if (esNoche()) u.wait = 5;
+          else salir(pe);
+        }
+        continue;
+      }
+      // andando
+      let move = u.speed * dt;
+      while (move > 0 && u.seg < u.route.length - 1) {
+        const a = u.route[u.seg], b = u.route[u.seg + 1];
+        const len = Math.hypot(b.x - a.x, b.z - a.z) || 0.001;
+        const left = (1 - u.segT) * len;
+        if (move < left) { u.segT += move / len; move = 0; }
+        else { move -= left; u.seg++; u.segT = 0; }
+      }
+      if (u.seg >= u.route.length - 1) {
+        u.state = u.next; pe.visible = false;
+        u.wait = u.next === 'tienda' ? 5 + Math.random() * 12 : 15 + Math.random() * 40;
+        continue;
+      }
+      const a = u.route[u.seg], b = u.route[u.seg + 1];
+      pe.position.set(a.x + (b.x - a.x) * u.segT, 0.19, a.z + (b.z - a.z) * u.segT);
+      pe.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+      const sw = Math.sin(tt * u.speed * 5.2 + u.phase) * 0.55;
+      u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw;
+      u.arms[0].rotation.x = -sw * 0.8; u.arms[1].rotation.x = sw * 0.8;
+      pe.position.y += Math.abs(Math.cos(tt * u.speed * 5.2 + u.phase)) * 0.04;
+    }
+    // la etiqueta con el @ solo se ve de cerca
+    for (const pe of peatones.values()) {
+      if (!pe.visible) continue;
+      const d = camera.position.distanceTo(pe.getWorldPosition(tmpV));
+      const o = Math.max(0, Math.min(1, (75 - d) / 25));
+      pe.userData.tag.material.opacity = o; pe.userData.tag.visible = o > 0.01;
+    }
+  }
+  async function cargarPaseantes() {
+    if (!db || window.__freeze) return;
+    let names = null;
+    const r = await db.rpc('paseantes');
+    if (!r.error && r.data) names = r.data.map(x => typeof x === 'string' ? x : x.instagram);
+    else {   // si aún no está la función nueva, usamos el ranking sin la cuenta de la ciudad
+      const k = await db.rpc('ranking');
+      if (!k.error && k.data) names = k.data.map(x => x.instagram).filter(n => n !== INSTAGRAM);
+    }
+    if (names) syncPeatones(names.filter(Boolean));
+  }
+  if (db) setInterval(cargarPaseantes, 60000);
 
   // ---------- tamaño ----------
   function resize() {
@@ -1498,6 +1670,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
 
     swayTrees(t, 1);
     for (const p of plots) { const b = p.userData.building; if (b && b.userData.anim) b.userData.anim(t); }
+    stepPeatones(dt, t);
     clouds.forEach((c, i) => { c.position.x += dt * (2.5 + (i % 3)); if (c.position.x > 700) c.position.x = -700; });
     birds.forEach((b, i) => {
       const a = t * 0.18 + i * 0.05, u = b.userData;
@@ -1519,7 +1692,8 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     setCamMode: m => { camMode = m; controls.enabled = m === 'libre'; },
     setCycling: v => { cycling = v; },
     setAccount: a => { account = a; renderAcct(); },
-    getAccount: () => account
+    getAccount: () => account,
+    setPeatones: syncPeatones, peatones
   };
   if (!window.__manual) requestAnimationFrame(frame);
 })();
