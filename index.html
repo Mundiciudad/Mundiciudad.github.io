@@ -162,7 +162,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     <h1>Mundiciudad</h1>
     <div class="stats">
       <div class="sale"><b id="enVenta">16</b><span>solares en venta</span></div>
-      <div><b>2.000–6.000</b><span>según ubicación</span></div>
+      <div><b id="rango">2.000–6.000</b><span>según ubicación</span></div>
     </div>
     <div class="acct" id="acct"></div>
   </header>
@@ -445,9 +445,11 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
       g.strokeStyle = col; g.lineWidth = 14; g.strokeRect(7, 7, s - 14, s - 14);
     });
   }
-  function setSign(p, dueno) {
-    if (p.userData.dueno === dueno) return;
+  function setSign(p, dueno, precio) {
+    if (precio != null) precio = Number(precio);
+    if (p.userData.dueno === dueno && (precio == null || precio === p.userData.precio)) return;
     p.userData.dueno = dueno;
+    if (precio != null) p.userData.precio = precio;
     const m = p.userData.signMat, old = m.map;
     m.map = signTexture(p.userData.id, p.userData.precio, dueno, p.userData.zona); m.needsUpdate = true;
     if (old) old.dispose();
@@ -1338,7 +1340,8 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     const d = p.userData;
     d.tipo = r.tipo || 'solar'; d.edificio = r.edificio || null; d.construccion = r.construccion || 'solar';
     d.anexoDe = r.anexo || null;
-    setSign(p, r.dueno || null);
+    if (r.ubicacion) d.ubic = r.ubicacion;
+    setSign(p, r.dueno || null, r.precio);          // el precio manda la base de datos
   }
   function rebuildPlot(p) {
     const d = p.userData;
@@ -1761,7 +1764,12 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     let changed = false;
     plots.forEach(p => { if (rebuildPlot(p)) changed = true; });
     if (changed) refreshTrees();
-    enVenta.textContent = plots.filter(p => !p.userData.dueno && p.userData.tipo !== 'publico').length;
+    const libres = plots.filter(p => !p.userData.dueno && p.userData.tipo !== 'publico');
+    enVenta.textContent = libres.length;
+    if (libres.length) {
+      const pr = libres.map(p => p.userData.precio);
+      document.getElementById('rango').textContent = fmtNum(Math.min(...pr)) + '–' + fmtNum(Math.max(...pr));
+    }
     if (selected) renderTip();
   }
   // Si la cuenta de esta sesión se ha borrado (p. ej. una solicitud rechazada), cerramos la sesión.
