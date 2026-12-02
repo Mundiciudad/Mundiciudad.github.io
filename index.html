@@ -114,6 +114,10 @@ button:disabled { opacity: .6; cursor: default; }
 .rank th, .rank td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .rank th { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
 .rank tr.me td { color: #8fe0a8; }
+.rank.pisos td.act { text-align: right; white-space: nowrap; }
+.rank.pisos input { width: 86px; font: 14px var(--body); color: var(--ink); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 8px; padding: 6px 7px; }
+.rank.pisos button { padding: 6px 10px; font-size: 13px; }
+.rank.pisos { max-height: 52vh; overflow: auto; }
 .sheet #quitJob, .sheet #cancelReq { justify-self: start; }
 .sheet textarea, .sheet select { font: 16px var(--body); color: var(--ink); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 9px; padding: 10px 11px; resize: vertical; }
 .sheet select option { background: #141a21; }
@@ -1016,6 +1020,81 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
         riders.forEach((r, k) => { r.rotation.x = Math.sin(t * 2.6 + k) * 0.12; r.rotation.z = Math.sin(t * 2.1 + k * 2) * 0.08; });
       };
     },
+    'Residencial Mirador'(g) {
+      // 8 plantas x 2 pisos: terrazas corridas con barandilla de cristal, paneles de madera, bajo con portal acristalado
+      const white = M(0xefede8, 0.75), grey = M(0x3b3f45, 0.6, 0.2), woodP = new THREE.MeshStandardMaterial({ map: slatTex, roughness: 0.7 });
+      const BW = 11.6, BD = 12.4, z0 = -6.6, F = z0 + BD, H0 = 4.2, FH = 3.0, N = 8;
+      bx(g, BW, H0 + N * FH + 0.4, BD, white, 0, 0, z0 + BD / 2);
+      // bajo: portal de cristal, garaje y nombre
+      bx(g, BW + 0.05, H0, 0.12, grey, 0, 0, F + 0.02);
+      bx(g, 3.4, 3.1, 0.08, GLASS, -2.6, 0.15, F + 0.1); bx(g, 3.6, 0.1, 0.1, M(0xb89545, 0.35, 0.8), -2.6, 3.25, F + 0.12);
+      bx(g, 3.2, 2.7, 0.08, M(0x55595e, 0.5, 0.5), 3.4, 0, F + 0.1);
+      for (let k = 0; k < 9; k++) bx(g, 3.2, 0.03, 0.1, M(0x45494e, 0.5, 0.5), 3.4, 0.2 + k * 0.3, F + 0.14);
+      label(g, 'RESIDENCIAL MIRADOR · Nº 26', '#3b3f45', '#e8d3a0', 6.4, 0.55, -0.6, 3.75, F + 0.1);
+      for (const x of [-5.3, 0.6]) { bx(g, 0.9, 0.55, 0.9, grey, x, 0, F + 0.8); const b = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), M(0x3f6b2c, 0.95)); b.position.set(x, 0.85, F + 0.8); g.add(b); }
+      // plantas: forjado volado, terraza con barandilla de cristal, ventanales y madera; aleta oscura entre A y B
+      for (let k = 0; k < N; k++) {
+        const y = H0 + k * FH;
+        bx(g, BW + 0.3, 0.25, 1.7, white, 0, y - 0.25, F + 0.75);
+        bx(g, BW + 0.3, 1.05, 0.04, railGlass, 0, y, F + 1.55);
+        bx(g, BW + 0.3, 0.05, 0.08, M(0x9aa1a8, 0.3, 0.8), 0, y + 1.05, F + 1.55);
+        for (const sx of [-1, 1]) {
+          const cx = sx * BW / 4;
+          bx(g, 3.6, 2.4, 0.08, ((k * 5 + (sx > 0 ? 3 : 0)) % 7) < 2 ? litWinMat : GLASS, cx - sx * 0.4, y + 0.05, F + 0.05);
+          bx(g, 1.3, 2.6, 0.1, woodP, cx + sx * 2.0, y, F + 0.06);
+        }
+        bx(g, 0.35, FH, 1.8, grey, 0, y - 0.25, F + 0.8);
+        // ventanas laterales y traseras
+        for (const sx of [-1, 1]) for (const z of [-4.2, -0.6, 2.6]) bx(g, 0.08, 1.5, 1.6, (k + z) % 2 === 0 ? litWinMat : GLASS, sx * (BW / 2 + 0.02), y + 0.7, z0 + BD / 2 + z * 0.9);
+        for (const x of [-3.6, -1.2, 1.2, 3.6]) bx(g, 1.5, 1.5, 0.08, (k + x) % 3 === 0 ? litWinMat : GLASS, x, y + 0.7, z0 - 0.02);
+      }
+      // cubierta: peto, placas solares, máquinas de aire y caseta del ascensor
+      const top = H0 + N * FH + 0.4;
+      bx(g, BW + 0.2, 0.7, BD + 0.2, white, 0, top - 0.3, z0 + BD / 2);
+      bx(g, 3, 2.4, 3, white, -3.2, top, z0 + 3);
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const pnl = bx(g, 1.6, 0.06, 1.0, solarPanelMat, 0.4 + c * 1.75 - 1.2, top + 0.5, z0 + 6.5 + r * 1.5); pnl.rotation.x = -0.45; }
+      for (const x of [3.6, 4.6]) bx(g, 0.8, 0.6, 0.5, M(0xd8d8d6, 0.6), x, top, z0 + 2);
+    },
+    'Residencial Los Olivos'(g) {
+      // bloque clásico de ladrillo: 6 plantas x 2 pisos con balcones de forja, toldos, aires acondicionados y tejado de teja
+      const brick = new THREE.MeshStandardMaterial({ map: olivosBrickTex, roughness: 0.9 }), stone = M(0xd9cdb6, 0.85), iron = M(0x1f2226, 0.45, 0.6);
+      const BW = 12, BD = 12.6, z0 = -6.8, F = z0 + BD, H0 = 4.0, FH = 2.9, N = 6;
+      bx(g, BW, H0 + N * FH, BD, brick, 0, 0, z0 + BD / 2);
+      bx(g, BW + 0.1, H0, BD + 0.1, stone, 0, 0, z0 + BD / 2);                     // bajo de piedra
+      bx(g, BW + 0.3, 0.3, 0.4, stone, 0, H0, F + 0.1);
+      archDoor(g, 1.8, 3.0, M(0x5a3520, 0.7), stone, -3.4, 0, F + 0.06);
+      label(g, 'RESIDENCIAL LOS OLIVOS · 32', '#d9cdb6', '#3a2a14', 5.2, 0.45, -3.4, 3.45, F + 0.08);
+      bx(g, 5.6, 2.8, 0.1, M(0x8a9096, 0.45, 0.6), 2.6, 0, F + 0.07);                // persiana del local
+      for (let k = 0; k < 14; k++) bx(g, 5.6, 0.03, 0.12, M(0x6f767c, 0.45, 0.6), 2.6, 0.1 + k * 0.2, F + 0.1);
+      const AWN = [awningMat, greenAwningMat, orangeAwningMat];
+      for (let k = 0; k < N; k++) {
+        const y = H0 + 0.4 + k * FH;
+        for (const sx of [-1, 1]) {
+          const cx = sx * BW / 4, seed = (k * 7 + (sx > 0 ? 3 : 0)) % 5;
+          // balconera con balcón de forja
+          bx(g, 1.3, 2.2, 0.08, seed === 1 ? litWinMat : GLASS, cx, y, F + 0.04);
+          bx(g, 1.6, 0.14, 0.75, stone, cx, y - 0.1, F + 0.38);
+          bx(g, 1.6, 0.05, 0.05, iron, cx, y + 0.95, F + 0.73);
+          for (let b = -3; b <= 3; b++) bx(g, 0.035, 0.95, 0.035, iron, cx + b * 0.25, y, F + 0.73);
+          for (const s2 of [-1, 1]) bx(g, 0.05, 0.95, 0.7, iron, cx + s2 * 0.78, y, F + 0.4);
+          // ventanas a los lados con persiana a medio bajar
+          for (const wx of [cx - 1.75, cx + 1.75]) {
+            bx(g, 1.1, 1.5, 0.08, (seed + wx) % 4 === 0 ? litWinMat : GLASS, wx, y + 0.55, F + 0.04);
+            bx(g, 1.15, 0.45 + seed * 0.08, 0.1, M(0xe9e4da, 0.6), wx, y + 2.05 - (0.45 + seed * 0.08), F + 0.07);
+            bx(g, 1.3, 0.1, 0.25, stone, wx, y + 0.5, F + 0.12);
+          }
+          if (seed !== 2) { const aw = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.05, 1.0), AWN[seed % 3]); aw.position.set(cx, y + 2.35, F + 0.5); aw.rotation.x = 0.42; aw.castShadow = true; g.add(aw); }
+          if (seed === 0 || seed === 3) bx(g, 0.75, 0.5, 0.3, M(0xe8e8e6, 0.6), cx + 0.35, y + 0.05, F + 0.55);     // aire acondicionado
+          if (seed === 4) for (const px of [-0.5, 0.5]) { bx(g, 0.25, 0.25, 0.25, M(0xa4503a, 0.85), cx + px, y + 0.05, F + 0.55); const f = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), M(0x3f7a2c, 0.95)); f.position.set(cx + px, y + 0.42, F + 0.55); g.add(f); }
+        }
+        for (const sx of [-1, 1]) for (const z of [-3.5, 1.5]) bx(g, 0.08, 1.3, 1.0, (k + z) % 3 === 0 ? litWinMat : GLASS, sx * (BW / 2 + 0.02), y + 0.6, z0 + BD / 2 + z);
+        for (const x of [-3.6, 0, 3.6]) bx(g, 1.1, 1.4, 0.08, GLASS, x, y + 0.6, z0 - 0.02);
+      }
+      const top = H0 + N * FH;
+      bx(g, BW + 0.5, 0.35, BD + 0.5, stone, 0, top, z0 + BD / 2);
+      roof(g, BW + 0.4, 2.6, BD + 0.6, M(0xa4503a, 0.85), top + 0.35, z0 + BD / 2);
+      for (const x of [-3.5, 2.8]) { bx(g, 0.7, 1.6, 0.7, brick, x, top + 1.3, z0 + 3); bx(g, 0.04, 1.8, 0.04, iron, x + 1, top + 2.3, z0 + 6); bx(g, 1.0, 0.04, 0.04, iron, x + 1, top + 3.7, z0 + 6); }
+    },
     'Supermercado'(g) {
       bx(g, 12, 5, 12, M(0xe8e6e1, 0.8), 0, 0, -2);
       bx(g, 12.06, 1.3, 12.06, M(0x2f8f4e, 0.7), 0, 3.5, -2);
@@ -1323,6 +1402,16 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     k.globalAlpha = 0.12; for (let i = 0; i < 2500; i++) { k.fillStyle = Math.random() < .5 ? '#000' : '#fff'; k.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
   });
 
+  // ---------- edificios de viviendas ----------
+  const slatTex = texCanvas(128, 128, (k, w) => { for (let x = 0; x < w; x += 8) { const v = Math.random() * 25 | 0; k.fillStyle = `rgb(${150 + v},${100 + v},${62 + v / 2 | 0})`; k.fillRect(x, 0, 7, w); k.fillStyle = '#4a2e1d'; k.fillRect(x + 7, 0, 1, w); } }, 1, 2);
+  const railGlass = new THREE.MeshStandardMaterial({ color: 0xbfd8e6, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.35, depthWrite: false });
+  const litWinMat = new THREE.MeshStandardMaterial({ color: 0x26303a, roughness: 0.15, metalness: 0.5, emissive: 0xffb866, emissiveIntensity: 0 });
+  const solarPanelMat = new THREE.MeshStandardMaterial({ map: texCanvas(64, 64, (k, w) => { k.fillStyle = '#1b2f5a'; k.fillRect(0, 0, w, w); k.strokeStyle = '#8fa3c0'; k.lineWidth = 1; for (let i = 0; i <= w; i += 16) { k.beginPath(); k.moveTo(i, 0); k.lineTo(i, w); k.stroke(); k.beginPath(); k.moveTo(0, i); k.lineTo(w, i); k.stroke(); } }), roughness: 0.25, metalness: 0.6 });
+  const olivosBrickTex = brickTex.clone(); olivosBrickTex.needsUpdate = true; olivosBrickTex.repeat.set(5, 9);
+  const stripeTex = (a, b) => texCanvas(128, 64, (k, w, h) => { for (let i = 0; i < 8; i++) { k.fillStyle = i % 2 ? a : b; k.fillRect(i * 16, 0, 16, h); } });
+  const greenAwningMat = new THREE.MeshStandardMaterial({ map: stripeTex('#f4efe6', '#2f7a4a'), roughness: 0.8 });
+  const orangeAwningMat = new THREE.MeshStandardMaterial({ map: stripeTex('#f4efe6', '#e3762b'), roughness: 0.8 });
+
   function label3D(g, text, w, h, x, y, z) {          // letras verdes "de neón": se ven igual de día y brillan de noche
     const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w);
     const k = c.getContext('2d'); k.clearRect(0, 0, c.width, c.height);
@@ -1347,11 +1436,11 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     const d = p.userData;
     const annexes = plots.filter(q => q.userData.anexoDe === d.id);
     const annex = annexes.length === 1 ? annexes[0] : null;
-    const key = d.anexoDe ? 'anexo:' + d.anexoDe : (d.tipo === 'publico' ? 'pub:' + d.edificio : d.construccion) + annexes.map(a => '+' + a.userData.id).join('');
+    const key = d.anexoDe ? 'anexo:' + d.anexoDe : (d.tipo !== 'solar' ? d.tipo + ':' + d.edificio : d.construccion) + annexes.map(a => '+' + a.userData.id).join('');
     if (d.bkey === key) return false;
     d.bkey = key;
     if (d.building) { scene.remove(d.building); d.building.traverse(o => { if (o.geometry) o.geometry.dispose(); }); d.building = null; }
-    const make = d.anexoDe ? null : BUILD[d.tipo === 'publico' ? d.edificio : d.construccion];
+    const make = d.anexoDe ? null : BUILD[d.tipo === 'publico' || d.tipo === 'residencial' ? d.edificio : d.construccion];
     if (make) {
       // un edificio que ocupa dos solares se centra entre ambos
       let x = d.cx, z = d.cz, rotY = d.face > 0 ? 0 : Math.PI, W = 13.4, D = 17.4, cells = null;
@@ -1375,7 +1464,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
       const g = new THREE.Group(); make(g, W, D, cells);
       g.position.set(x, 0.19, z); g.rotation.y = rotY;
       g.traverse(o => { o.userData.plot = p; });
-      g.userData.W = W; g.userData.D = D; g.userData.publico = d.tipo === 'publico';
+      g.userData.W = W; g.userData.D = D; g.userData.publico = d.tipo !== 'solar';
       scene.add(g); d.building = g;
     }
     d.extras.forEach(o => { o.visible = !make && !d.anexoDe; });
@@ -1535,6 +1624,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     const lampOn = 1 - ss(-2, 7, elev);
     lampHeadMat.emissiveIntensity = lampOn * 2.4;
     curtainMat.emissiveIntensity = lampOn * 0.45;
+    litWinMat.emissiveIntensity = lampOn * 0.6;
     bakeryWinMat.emissiveIntensity = 0.25 + lampOn * 0.9;
     glowMat.opacity = lampOn * 0.95;
     poolMat.opacity = lampOn * 0.5;
@@ -1611,6 +1701,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     renderTip();
     tip.hidden = false;
     placeTip();
+    if (db && p.userData.tipo === 'residencial') cargarPisos(p.userData.id).then(() => { if (selected === p) renderTip(); });
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const NIVEL = {
@@ -1654,6 +1745,24 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
         if (ok && a.solares.length) h += btns('<button type="button" class="primary" data-act="obra">Pedir obra o presupuesto</button>');
         else if (ok) h += note('Necesitas tener un solar para pedir una obra.');
       }
+    } else if (d.tipo === 'residencial') {
+      tip.classList.add('wide');
+      const info = pisosCache[d.id], mine = !!(v && d.dueno === v.instagram);
+      h = '<strong>' + esc(d.edificio) + '</strong>Edificio de viviendas · Parcela ' + d.id;
+      if (info) h += '<br>' + info.length + ' pisos · ' + info.filter(x => x.precio_venta != null).length + ' en venta';
+      if (!d.dueno) {
+        h += '<br><span class="tag">En venta</span> <b>' + fmtNum(d.precio) + '</b><br><span class="sub">Lo compras entero y luego vendes sus pisos a otros vecinos.</span>';
+        if (!db) { /* nada */ }
+        else if (!a.logged) h += btns('<button type="button" class="primary" data-act="login">Entrar para comprar</button>');
+        else if (!a.vecino) h += btns('<button type="button" class="primary" data-act="login">Completa tu registro</button>');
+        else if (!ok) h += note('Tu cuenta está pendiente de verificar.');
+        else if (v.dinero < d.precio) h += note('No te llega: tienes ' + fmtNum(v.dinero) + '.');
+        else if (confirming === d.id) h += note('Te quedarán ' + fmtNum(v.dinero - d.precio) + '.') + btns('<button type="button" data-act="cancel">Cancelar</button>', '<button type="button" class="primary" data-act="confirm">Confirmar</button>');
+        else h += btns('<button type="button" class="primary" data-act="buy">Comprar edificio · ' + fmtNum(d.precio) + '</button>');
+      } else {
+        h += '<br>' + (mine ? '<b>Es tuyo</b>' : 'Promotor: <b>@' + esc(d.dueno) + '</b>') + '<br><span class="tag sold">Vendido</span>';
+      }
+      if (db) h += btns('<button type="button" data-act="pisos">Ver los pisos</button>');
     } else if (d.dueno) {
       tip.classList.remove('wide');
       const mine = !!(v && d.dueno === v.instagram);
@@ -1693,6 +1802,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     if (act === 'login') { openModal(account.logged ? 'finish' : 'register'); return; }
     if (act === 'obra') { openModal('obra'); return; }
     if (act === 'look') { openModal('look'); return; }
+    if (act === 'pisos') { pisosParcela = id; openModal('pisos'); return; }
     if (act === 'buy') { confirming = id; renderTip(); return; }
     if (act === 'build') { confirming = 'b' + id; renderTip(); return; }
     if (act === 'cancel') { confirming = null; renderTip(); return; }
@@ -1711,7 +1821,8 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
       b.disabled = true; b.textContent = 'Comprando…';
       const { error } = await db.rpc('comprar_parcela', { p_id: id });
       confirming = null;
-      tipMsg = error ? error.message : 'Solar comprado. ¡Bienvenido a tu parcela!';
+      tipMsg = error ? error.message : selected.userData.tipo === 'residencial' ? '¡Edificio comprado! Todos sus pisos son tuyos: ponlos a la venta en «Ver los pisos».' : 'Solar comprado. ¡Bienvenido a tu parcela!';
+      if (selected.userData.tipo === 'residencial') cargarPisos(id);
       await Promise.all([cargarMapa(), cargarCuenta()]);
       renderTip();
     }
@@ -1755,6 +1866,15 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
   const enVenta = document.getElementById('enVenta'), acct = document.getElementById('acct');
   const modal = document.getElementById('modal'), modalBody = document.getElementById('modalBody'), modalTitle = document.getElementById('modalTitle');
 
+  const pisosCache = {};
+  let pisosParcela = null;
+  async function cargarPisos(id) {
+    if (!db) return null;
+    const { data, error } = await db.rpc('pisos_de', { p_parcela: id });
+    if (error) return null;
+    pisosCache[id] = data || [];
+    return pisosCache[id];
+  }
   async function cargarMapa() {
     if (!db || window.__freeze) return;
     const [m, e] = await Promise.all([db.rpc('estado_mapa'), db.rpc('empleos_lista')]);
@@ -1764,7 +1884,7 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
     let changed = false;
     plots.forEach(p => { if (rebuildPlot(p)) changed = true; });
     if (changed) refreshTrees();
-    const libres = plots.filter(p => !p.userData.dueno && p.userData.tipo !== 'publico');
+    const libres = plots.filter(p => !p.userData.dueno && p.userData.tipo === 'solar');
     enVenta.textContent = libres.length;
     if (libres.length) {
       const pr = libres.map(p => p.userData.precio);
@@ -1990,6 +2110,49 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
       });
       return;
     }
+    if (mode === 'pisos') {
+      const P = plots.find(q => q.userData.id === pisosParcela);
+      if (!P) { closeModal(); return; }
+      const d = P.userData, v = a.vecino, ok = !!(v && v.estado === 'verificado'), yoIg = v && v.instagram;
+      modalTitle.textContent = d.edificio;
+      modalBody.innerHTML = '<p class="note2">Cargando pisos…</p>';
+      cargarPisos(d.id).then(list => {
+        if (modal.dataset.mode !== 'pisos' || modal.hidden) return;
+        if (!list) { modalBody.innerHTML = '<p class="err">No se han podido cargar los pisos.</p>'; return; }
+        const sug = Math.round(d.precio / list.length / 100) * 100;
+        modalBody.innerHTML =
+          '<p>' + list.length + ' pisos · ' + (d.dueno ? 'Promotor: <b>@' + esc(d.dueno) + '</b>' : 'El edificio aún no tiene dueño: ' + fmtNum(d.precio)) + '</p>' +
+          '<p class="note2">Quien vende un piso paga un 5 % de impuesto al ayuntamiento.' + (v ? ' Tienes ' + fmtNum(v.dinero) + '.' : '') + '</p>' +
+          '<div class="rank pisos"><table><thead><tr><th>Piso</th><th>Dueño</th><th></th></tr></thead><tbody>' +
+          list.map(x => {
+            const nom = x.planta + 'º' + x.letra, own = yoIg && x.dueno === yoIg;
+            let act = '';
+            if (own && x.precio_venta != null) act = '<span class="sub">En venta · ' + fmtNum(x.precio_venta) + '</span> <button type="button" data-quitar="' + x.id + '">Quitar</button>';
+            else if (own) act = '<input type="number" min="100" step="100" placeholder="' + sug + '" data-precio="' + x.id + '" aria-label="Precio del ' + nom + '"> <button type="button" class="primary" data-vender="' + x.id + '">Vender</button>';
+            else if (x.precio_venta != null && ok && x.dueno) act = v.dinero >= x.precio_venta
+              ? '<button type="button" class="primary" data-comprar="' + x.id + '" data-p="' + x.precio_venta + '">Comprar · ' + fmtNum(x.precio_venta) + '</button>'
+              : '<span class="sub">En venta · ' + fmtNum(x.precio_venta) + '</span>';
+            else if (x.precio_venta != null) act = '<span class="sub">En venta · ' + fmtNum(x.precio_venta) + '</span>';
+            return '<tr' + (own ? ' class="me"' : '') + '><td><b>' + nom + '</b></td><td>' + (x.dueno ? '@' + esc(x.dueno) : '<span class="sub">Libre</span>') + '</td><td class="act">' + act + '</td></tr>';
+          }).join('') + '</tbody></table></div><p class="err" id="pErr" hidden></p>';
+        const err = document.getElementById('pErr');
+        modalBody.querySelector('tbody').addEventListener('click', async e => {
+          const b = e.target.closest('button'); if (!b) return;
+          let r;
+          if (b.dataset.comprar) {
+            if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '¿Seguro? ' + fmtNum(Number(b.dataset.p)); return; }
+            b.disabled = true; r = await db.rpc('comprar_piso', { p_piso: Number(b.dataset.comprar) });
+          } else if (b.dataset.vender) {
+            const inp = modalBody.querySelector('[data-precio="' + b.dataset.vender + '"]'), pr = parseInt(inp.value || inp.placeholder, 10);
+            b.disabled = true; r = await db.rpc('poner_piso_venta', { p_piso: Number(b.dataset.vender), p_precio: pr });
+          } else if (b.dataset.quitar) { b.disabled = true; r = await db.rpc('quitar_piso_venta', { p_piso: Number(b.dataset.quitar) }); }
+          else return;
+          if (r.error) { err.textContent = r.error.message; err.hidden = false; b.disabled = false; return; }
+          await cargarCuenta(); renderModal('pisos'); if (selected === P) renderTip();
+        });
+      });
+      return;
+    }
     if (mode === 'look') {
       modalTitle.textContent = 'MUNDISTYLE';
       const v = a.vecino;
@@ -2042,6 +2205,9 @@ ul.obras li { padding: 9px 10px; border: 1px solid var(--line); border-radius: 9
       modalBody.innerHTML =
         '<dl class="kv"><dt>Vecino</dt><dd>@' + esc(v.instagram) + '</dd><dt>Dinero</dt><dd>' + fmtNum(v.dinero) + '</dd>' +
         '<dt>Solares</dt><dd>' + (a.solares.length ? a.solares.map(n => 'Nº ' + n).join(', ') : 'Ninguno todavía') + '</dd>' +
+        (a.edificios && a.edificios.length ? '<dt>Edificios</dt><dd>' + a.edificios.map(e => esc(e.nombre)).join(', ') + '</dd>' : '') +
+        (a.pisos && a.pisos.length ? '<dt>Pisos</dt><dd>' + a.pisos.length + (a.pisos.length > 1 ? ' pisos' : ' piso') + '<br><span class="sub">' +
+          a.pisos.map(p => p.nombre + (p.precio_venta != null ? ' (en venta)' : '')).join(', ') + '</span></dd>' : '') +
         '<dt>Trabajo</dt><dd>' + (a.trabajo ? esc(a.trabajo.puesto) + ' (' + esc(a.trabajo.edificio) + ')<br><span class="sub">' + fmtNum(a.trabajo.sueldo) +
           ' con cada reel nuevo, menos un ' + Math.round((a.impuesto_pct || 0) * 1000) / 10 + '% de impuesto</span>' :
           a.peticion ? 'Has pedido ' + esc(a.peticion.puesto) + ' (' + esc(a.peticion.edificio) + ')<br><span class="sub">Pendiente de que el ayuntamiento acepte</span>' : 'Sin trabajo') + '</dd></dl>' +
